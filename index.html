@@ -9,9 +9,11 @@
         :root { --primary: #4e54c8; --primary-light: #8f94fb; --bg-color: #f4f7f6; --text-color: #333; --card-bg: #fff; --nav-bg: #fff; --danger: #ff4757; --border: rgba(0,0,0,0.08); }
         .dark-mode { --bg-color: #121212; --text-color: #f4f4f4; --card-bg: #1e1e1e; --nav-bg: #1a1a1a; --border: rgba(255,255,255,0.08); }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background-color: #111; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
         
-        .app-container { width: 100%; max-width: 420px; height: 100vh; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+        /* FIXED: height 100dvh used for mobile browser address bar compatibility */
+        body { background-color: #111; display: flex; justify-content: center; height: 100vh; height: 100dvh; overflow: hidden; margin: 0; }
+        
+        .app-container { width: 100%; max-width: 420px; height: 100%; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
         
         /* Splash & Alerts */
         #splash-screen { position:absolute; top:0; left:0; width:100%; height:100%; background:var(--bg-color); z-index:9999999; display:flex; align-items:center; justify-content:center; flex-direction:column; }
@@ -37,11 +39,12 @@
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
         /* Header & Nav */
-        header { background: var(--card-bg); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); z-index: 50; }
+        header { background: var(--card-bg); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
         header i { font-size: 22px; color: var(--primary); cursor: pointer; position: relative; }
         .bell-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; background: var(--danger); border-radius: 50%; display: none; border: 2px solid var(--card-bg); }
         
-        .bottom-nav { background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0 15px; border-top: 1px solid var(--border); z-index: 50; }
+        /* FIXED: Bottom Nav Position */
+        .bottom-nav { background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0 15px; border-top: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
         .nav-item { text-align: center; color: #aaa; cursor: pointer; font-size: 11px; font-weight: 600; width: 60px; transition: 0.3s; }
         .nav-item i { display: block; font-size: 22px; margin-bottom: 4px; }
         .nav-item.active { color: var(--primary); transform: translateY(-3px); }
@@ -56,13 +59,13 @@
 
         /* Cards & Sliders */
         .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
-        .slider-container { width: 100%; height: 160px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; }
+        .slider-container { width: 100%; height: 160px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; flex-shrink: 0; }
         .slide { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; transition: 1s; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; color: white; }
         .slide.active { opacity: 1; z-index: 2; }
         .slide::after { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(0deg, rgba(0,0,0,0.8), transparent); z-index: -1; }
         
         /* TOPPER AVATAR ROW */
-        .horizontal-scroll { display: flex; gap: 15px; overflow-x: auto; padding: 5px 0 15px 0; scrollbar-width: none; }
+        .horizontal-scroll { display: flex; gap: 15px; overflow-x: auto; padding: 5px 0 15px 0; scrollbar-width: none; flex-shrink: 0; }
         .horizontal-scroll::-webkit-scrollbar { display: none; }
         .topper-box { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
         .topper-box img { width: 65px; height: 65px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); padding: 2px; margin-bottom: 5px; background: var(--card-bg); }
@@ -85,10 +88,10 @@
         .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
         .recv-wrap .bubble { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
         
-        .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); }
+        .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; }
         
         /* Admin UI */
-        .admin-tabs { display: flex; overflow-x: auto; gap: 10px; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border); }
+        .admin-tabs { display: flex; overflow-x: auto; gap: 10px; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border); flex-shrink: 0; }
         .admin-tabs::-webkit-scrollbar { display: none; }
         .admin-tabs button { flex: 0 0 auto; padding: 8px 15px; border-radius: 20px; border: none; background: var(--bg-color); color: var(--text-color); font-weight: bold; cursor: pointer; }
         .admin-tabs button.active { background: var(--primary); color: white; }
@@ -422,7 +425,7 @@
       return (await response.json()).secure_url;
   }
 
-  // --- ANTI-HACK SECURE LOGIN (Alert Hata diya gaya) ---
+  // --- ANTI-HACK SECURE LOGIN ---
   let isAppInitialized = false;
   onAuthStateChanged(auth, async (user) => {
       if(!isAppInitialized) {
@@ -442,7 +445,6 @@
       }
   });
 
-  // NORMAL LOGIN (Asli error ab dikhega)
   window.loginUser = async () => {
       const e = document.getElementById('log-email').value.trim(), p = document.getElementById('log-pass').value;
       if(!e||!p) return alertMsg("Error", "Enter email and password.");
@@ -453,10 +455,7 @@
           
           const snap = await get(ref(db, 'users/' + res.user.uid));
           if(snap.exists()) initUser(snap.val()); else showAuth('step-setup');
-      } catch(er) { 
-          // Custom hide warning hatakar seedha standard error dikhaya jayega
-          errHndl(er); 
-      }
+      } catch(er) { errHndl(er); }
   };
 
   window.registerUser = async () => {
@@ -639,7 +638,6 @@
           snap.forEach(c => { let b = c.val(); sl.innerHTML += `<div class="slide" style="background-image:url('${b.url}')"><h2 style="z-index:10;">${b.title}</h2><p style="z-index:10;">${b.sub}</p></div>`; });
           if(sl.innerHTML!==''){ sl.firstChild.classList.add('active'); setInterval(()=>{ let act = sl.querySelector('.active'); if(act && act.nextSibling){ act.classList.remove('active'); act.nextSibling.classList.add('active'); } else if(act) { act.classList.remove('active'); sl.firstChild.classList.add('active'); } }, 3500); }
       });
-      // Topper Row Fix
       onValue(ref(db, 'toppers'), snap => {
           const d = document.getElementById('ui-toppers'); d.innerHTML = '';
           snap.forEach(c => { 
@@ -647,7 +645,6 @@
               d.innerHTML += `<div class="topper-box"><img src="${t.url}"><b>${t.name}</b><small>${t.score}</small></div>`; 
           });
       });
-      // Logout/Refresh Fix for Empty Links
       onValue(ref(db, 'batches'), snap => {
           const d = document.getElementById('ui-batches'); d.innerHTML = ''; let first = null;
           snap.forEach(c => { 
@@ -773,6 +770,21 @@
           document.getElementById('sys-alert').style.display = 'none';
           document.getElementById('chat-file').value = '';
       } catch(e) { errHndl(e); }
+  };
+
+  // Back Button fixes inside popstate
+  window.onpopstate = function(e) {
+      if(document.getElementById('private-chat-window').classList.contains('open')) {
+          closeChat(false); history.pushState({page: 'app'}, "");
+      } else if (document.getElementById('edit-profile-modal').style.display === 'flex') {
+          closeEditProfile(); history.pushState({page: 'app'}, "");
+      } else if (document.getElementById('notif-modal').style.display === 'flex') {
+          document.getElementById('notif-modal').style.display = 'none'; history.pushState({page: 'app'}, "");
+      } else if (document.getElementById('settings-modal').style.display === 'flex') {
+          document.getElementById('settings-modal').style.display = 'none'; history.pushState({page: 'app'}, "");
+      } else if (document.getElementById('sidebar').classList.contains('active')) {
+          closeSidebar(); history.pushState({page: 'app'}, "");
+      }
   };
 
   window.logout = async () => { await signOut(auth); location.reload(); };
