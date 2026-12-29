@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Alpha Notes — Educational Portal</title>
+  <title>Alpha Educational Portal</title>
 
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0f172a">
@@ -13,203 +13,86 @@
   <link rel="icon" type="image/png" href="icon-192.png">
 
   <style>
-    :root {
-      --bg: #0f172a;
-      --bg-elev: #1e293b;
-      --bg-elev-2: #334155;
-      --border: #334155;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #0ea5e9;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --radius: 12px;
-    }
-    .light {
-      --bg: #f8fafc;
-      --bg-elev: #ffffff;
-      --bg-elev-2: #e2e8f0;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --accent: #0284c7;
-      --accent-2: #0369a1;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; }
     body {
-      background: var(--bg); color: var(--text);
+      background: #0f172a; color: #f1f5f9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      min-height: 100dvh;
+      padding: 16px; min-height: 100vh;
       user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-      overflow: hidden;
-      transition: background 0.3s, color 0.3s;
     }
-
-    /* ===== APP SHELL ===== */
-    .app-shell {
-      display: flex; flex-direction: column;
-      height: 100dvh; max-width: 720px; margin: 0 auto;
-      background: var(--bg);
-    }
-
-    /* ===== TOP BAR ===== */
-    .topbar {
-      display: flex; align-items: center; gap: 12px;
-      padding: 14px 16px;
-      background: var(--bg-elev);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
+    h1 { font-size: 1.4rem; margin-bottom: 16px; color: #38bdf8; display: flex; align-items: center; gap: 10px; }
     .alpha-logo {
-      width: 38px; height: 38px; border-radius: 10px;
+      width: 36px; height: 36px; border-radius: 8px;
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
       display: inline-flex; align-items: center; justify-content: center;
-      font-weight: bold; font-size: 22px; color: var(--accent);
-      border: 1px solid var(--accent);
-      flex-shrink: 0;
+      font-weight: bold; font-size: 22px; color: #38bdf8;
+      border: 1px solid #38bdf8;
     }
-    .topbar-title {
-      flex: 1; font-size: 1.05rem; font-weight: 700; color: var(--accent);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    .topbar-btn {
-      background: transparent; border: none; color: var(--text);
-      font-size: 20px; cursor: pointer; padding: 6px;
-      border-radius: 8px;
-    }
-    .topbar-btn:hover { background: var(--bg-elev-2); }
-    .topbar-btn:active { transform: scale(0.92); }
+    .screen { display: none; }
+    .screen.active { display: block; }
 
-    /* ===== BREADCRUMB ===== */
-    .breadcrumb {
-      display: flex; align-items: center; gap: 6px;
-      padding: 10px 16px; background: var(--bg-elev);
-      border-bottom: 1px solid var(--border);
-      font-size: 13px; color: var(--text-muted);
-      overflow-x: auto; white-space: nowrap;
-      scrollbar-width: none; flex-shrink: 0;
-    }
-    .breadcrumb::-webkit-scrollbar { display: none; }
-    .breadcrumb span.crumb {
-      color: var(--accent); cursor: pointer; font-weight: 600;
-    }
-    .breadcrumb span.crumb:active { opacity: 0.7; }
-    .breadcrumb .sep { color: var(--text-muted); }
-    .breadcrumb .current { color: var(--text); font-weight: 600; }
-
-    /* ===== SEARCH ===== */
-    .search-bar {
-      padding: 12px 16px; background: var(--bg-elev);
-      border-bottom: 1px solid var(--border); flex-shrink: 0;
-    }
-    .search-bar input {
-      width: 100%; padding: 11px 14px;
-      background: var(--bg); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px;
-      font-size: 14px; outline: none;
-    }
-    .search-bar input:focus { border-color: var(--accent); }
-
-    /* ===== CONTENT AREA ===== */
-    .content {
-      flex: 1; overflow-y: auto; overflow-x: hidden;
-      padding: 12px 16px 20px;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
-    }
-    .content::-webkit-scrollbar { width: 6px; }
-    .content::-webkit-scrollbar-thumb { background: var(--bg-elev-2); border-radius: 3px; }
-
-    /* ===== LIST ITEMS ===== */
-    .list-item {
-      display: flex; align-items: center; gap: 14px;
-      width: 100%; padding: 16px;
-      margin: 8px 0;
-      background: var(--bg-elev);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      text-align: left; font-size: 15px; cursor: pointer;
-      transition: all 0.15s;
-    }
-    .list-item:active {
-      background: var(--bg-elev-2);
-      border-color: var(--accent);
-      transform: scale(0.98);
-    }
-    .list-icon {
-      width: 44px; height: 44px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #0f172a;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px; font-weight: bold;
-      flex-shrink: 0;
-    }
-    .list-icon.pdf { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
-    .list-text { flex: 1; min-width: 0; }
-    .list-title {
-      font-weight: 600; font-size: 15px;
-      overflow: hidden; text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .list-sub {
-      font-size: 12px; color: var(--text-muted); margin-top: 3px;
-    }
-    .list-chevron { color: var(--text-muted); font-size: 18px; flex-shrink: 0; }
-
-    /* ===== EMPTY / LOADING ===== */
-    .empty-state {
-      text-align: center; padding: 60px 20px; color: var(--text-muted);
-    }
-    .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
-    .empty-state p { font-size: 14px; }
-    .skeleton {
-      height: 76px; border-radius: var(--radius);
-      background: linear-gradient(90deg, var(--bg-elev) 25%, var(--bg-elev-2) 50%, var(--bg-elev) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s infinite;
-      margin: 8px 0;
-    }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    /* ===== INSTALL BUTTON ===== */
-    #install-btn {
-      display: none; width: 100%; padding: 14px; margin-top: 16px;
-      background: var(--accent); color: #0f172a; border: none;
-      border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
-    }
-    #install-btn:active { transform: scale(0.97); }
-
-    /* ===== PDF VIEWER ===== */
-    #pdf-viewer {
-      position: fixed; inset: 0; z-index: 9999;
-      background: #111827; display: none; flex-direction: column;
-    }
-    #pdf-viewer.active { display: flex; }
-    #pdf-topbar {
+    /* ===== MENU BAR (NEW) ===== */
+    .menu-bar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; background: #1e293b;
-      border-bottom: 1px solid #334155; flex-shrink: 0;
+      margin-bottom: 16px; padding: 10px 12px;
+      background: #1e293b; border-radius: 10px; border: 1px solid #334155;
     }
-    #pdf-topbar .back-btn {
+    .menu-left { display: flex; align-items: center; gap: 10px; }
+    .menu-title { font-size: 1rem; font-weight: 700; color: #38bdf8; }
+    .menu-actions { display: flex; gap: 8px; }
+    .menu-btn {
+      background: #334155; color: #f1f5f9; border: none;
+      padding: 8px 12px; border-radius: 8px; cursor: pointer;
+      font-size: 14px; font-weight: bold;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .menu-btn:active { background: #475569; transform: scale(0.96); }
+    .menu-btn.install {
+      background: #38bdf8; color: #0f172a;
+    }
+    .menu-btn.install:active { background: #0ea5e9; }
+    .menu-btn .badge {
+      background: #ef4444; color: #fff; font-size: 10px;
+      padding: 1px 5px; border-radius: 10px; font-weight: bold;
+    }
+    /* Install button hidden by default, shown when installable */
+    #menu-install-btn { display: none; }
+    #menu-install-btn.show { display: inline-flex; }
+
+    .header-bar {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px; padding: 10px 12px;
+      background: #1e293b; border-radius: 10px; border: 1px solid #334155;
+    }
+    .back-btn {
       background: #334155; color: #f1f5f9; border: none;
       padding: 8px 14px; border-radius: 8px; cursor: pointer;
       font-size: 14px; font-weight: bold;
     }
+    .header-title {
+      font-weight: 600; color: #38bdf8; font-size: 1rem;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .list-item {
+      display: block; width: 100%; padding: 15px 16px; margin: 8px 0;
+      background: #1e293b; color: #f1f5f9; border: 1px solid #334155;
+      border-radius: 10px; text-align: left; font-size: 16px; cursor: pointer;
+    }
+    .list-item:active { background: #334155; border-color: #38bdf8; }
+
+    #pdf-viewer {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #0f172a; display: none; flex-direction: column;
+    }
+    #pdf-viewer.active { display: flex; }
+    #pdf-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
     #pdf-title {
-      font-size: 14px; font-weight: 600; color: #38bdf8;
+      font-size: 1rem; font-weight: 600; color: #38bdf8;
       flex: 1; margin: 0 10px; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap;
-    }
-    #pdf-page-indicator {
-      font-size: 12px; color: #94a3b8; font-weight: 600;
-      background: #0f172a; padding: 4px 10px; border-radius: 20px;
     }
     #pdf-pages {
       flex: 1; overflow-y: auto; overflow-x: auto;
@@ -224,148 +107,146 @@
     }
     #pdf-loader {
       position: fixed; inset: 0; z-index: 10000;
-      background: rgba(15,23,42,0.95); color: #38bdf8;
+      background: rgba(15,23,42,0.92); color: #38bdf8;
       display: none; align-items: center; justify-content: center;
-      flex-direction: column; gap: 16px;
-      font-size: 16px; font-weight: bold;
+      font-size: 18px; font-weight: bold;
     }
     #pdf-loader.active { display: flex; }
-    .spinner {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 4px solid #334155; border-top-color: #38bdf8;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ===== FAB (scroll to top) ===== */
-    #fab-top {
-      position: fixed; bottom: 20px; right: 20px;
-      width: 48px; height: 48px; border-radius: 50%;
-      background: var(--accent); color: #0f172a;
-      border: none; font-size: 20px; cursor: pointer;
-      display: none; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-      z-index: 100;
-    }
-    #fab-top.show { display: flex; }
   </style>
 </head>
 <body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
 
-<div class="app-shell">
-  <!-- TOP BAR -->
-  <div class="topbar">
-    <div class="alpha-logo">α</div>
-    <div class="topbar-title" id="topbar-title">Alpha Notes</div>
-    <button class="topbar-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+<div id="app">
+  <h1><span class="alpha-logo">α</span> Alpha Educational Portal</h1>
+
+  <!-- ===== MENU BAR (PWA install + refresh) ===== -->
+  <div class="menu-bar">
+    <div class="menu-left">
+      <span class="menu-title">Alpha Notes</span>
+    </div>
+    <div class="menu-actions">
+      <button class="menu-btn install" id="menu-install-btn" onclick="installPWA()">
+        📲 Install
+      </button>
+      <button class="menu-btn" onclick="loadSubjects()" title="Refresh">
+        🔄
+      </button>
+    </div>
   </div>
 
-  <!-- BREADCRUMB -->
-  <div class="breadcrumb" id="breadcrumb">
-    <span class="current">Subjects</span>
+  <div id="screen-subjects" class="screen active">
+    <div id="subjects-list"><p style="color:#94a3b8;padding:10px;">Loading subjects...</p></div>
   </div>
 
-  <!-- SEARCH -->
-  <div class="search-bar" id="search-bar">
-    <input type="text" id="search-input" placeholder="🔍 Search subjects..." />
+  <div id="screen-chapters" class="screen">
+    <div class="header-bar">
+      <button class="back-btn" onclick="showScreen('subjects')">← Back</button>
+      <span class="header-title" id="chapter-subject-title">Chapters</span>
+    </div>
+    <div id="chapters-list"></div>
   </div>
 
-  <!-- CONTENT -->
-  <div class="content" id="content"></div>
+  <div id="screen-content" class="screen">
+    <div class="header-bar">
+      <button class="back-btn" onclick="showScreen('chapters')">← Back</button>
+      <span class="header-title" id="content-chapter-title">PDFs</span>
+    </div>
+    <div id="contents-list"></div>
+  </div>
 </div>
 
-<!-- PDF VIEWER -->
 <div id="pdf-viewer">
   <div id="pdf-topbar">
     <button class="back-btn" onclick="closePDF()">← Back</button>
     <span id="pdf-title"></span>
-    <span id="pdf-page-indicator">1 / 1</span>
+    <div style="width:60px;"></div>
   </div>
   <div id="pdf-pages"></div>
 </div>
 
-<!-- PDF LOADER -->
-<div id="pdf-loader">
-  <div class="spinner"></div>
-  <div>Loading PDF...</div>
-</div>
-
-<!-- SCROLL TO TOP -->
-<button id="fab-top" onclick="scrollToTop()">↑</button>
+<div id="pdf-loader">Loading PDF...</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
-  // ===== CONFIG =====
   const SUPABASE_URL = "https://sarergpgiwmgbsinbznr.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhcmVyZ3BnaXdtZ2JzaW5iem5yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyOTUxMzcsImV4cCI6MjExMzg3MTEzN30.1WcSCAYY2LYQ2nL5cNvM0h14LIReFdUPbwoeppUjv8w";
 
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  // ===== STATE =====
-  const state = {
-    screen: 'subjects',
-    subject: null,
-    chapter: null,
-    subjects: [],
-    chapters: [],
-    contents: [],
-    searchTerm: '',
-    currentPDF: null,
-    totalPages: 0,
-    renderedPages: new Set(),
-    observer: null,
-    blobUrl: null,
+  const screens = {
+    subjects: document.getElementById('screen-subjects'),
+    chapters: document.getElementById('screen-chapters'),
+    content: document.getElementById('screen-content')
   };
+  const subjectsList = document.getElementById('subjects-list');
+  const chaptersList = document.getElementById('chapters-list');
+  const contentsList = document.getElementById('contents-list');
+  const chapterSubjectTitle = document.getElementById('chapter-subject-title');
+  const contentChapterTitle = document.getElementById('content-chapter-title');
+  const pdfViewer = document.getElementById('pdf-viewer');
+  const pdfTitle = document.getElementById('pdf-title');
+  const pdfPages = document.getElementById('pdf-pages');
+  const pdfLoader = document.getElementById('pdf-loader');
+  const menuInstallBtn = document.getElementById('menu-install-btn');
 
-  // ===== DOM =====
-  const $ = (id) => document.getElementById(id);
-  const contentEl = $('content');
-  const breadcrumbEl = $('breadcrumb');
-  const topbarTitle = $('topbar-title');
-  const searchBar = $('search-bar');
-  const searchInput = $('search-input');
-  const pdfViewer = $('pdf-viewer');
-  const pdfTitle = $('pdf-title');
-  const pdfPages = $('pdf-pages');
-  const pdfLoader = $('pdf-loader');
-  const pageIndicator = $('pdf-page-indicator');
-  const fabTop = $('fab-top');
-
-  // ===== THEME =====
-  function initTheme() {
-    const saved = localStorage.getItem('alpha-theme') || 'dark';
-    if (saved === 'light') document.body.classList.add('light');
-    $('theme-btn').textContent = saved === 'light' ? '☀️' : '🌙';
-  }
-  function toggleTheme() {
-    const isLight = document.body.classList.toggle('light');
-    localStorage.setItem('alpha-theme', isLight ? 'light' : 'dark');
-    $('theme-btn').textContent = isLight ? '☀️' : '🌙';
-  }
-  initTheme();
+  let currentPDF = null;
+  let totalPages = 0;
+  let renderedPages = new Set();
+  let observer = null;
+  let currentBlobUrl = null;
+  let deferredPrompt = null;
 
   // ===== PWA INSTALL =====
-  let deferredPrompt = null;
-  let isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
-                    window.navigator.standalone === true;
+  function isAppInstalledMode() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+           window.navigator.standalone === true ||
+           document.referrer.startsWith('android-app://');
+  }
+  let isInstalled = isAppInstalledMode();
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
+    if (!isInstalled) {
+      menuInstallBtn.classList.add('show');
+    }
   });
+
   window.addEventListener('appinstalled', () => {
     isInstalled = true;
     deferredPrompt = null;
+    menuInstallBtn.classList.remove('show');
   });
+
   function installPWA() {
     if (deferredPrompt) {
       deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+      deferredPrompt.userChoice.then((choice) => {
+        deferredPrompt = null;
+        menuInstallBtn.classList.remove('show');
+      });
     } else {
-      alert("Browser menu (⋮) → 'Install app' / 'Add to Home screen' click karein.");
+      // Fallback instructions
+      const ua = navigator.userAgent;
+      let msg = "Browser menu (⋮) → 'Install app' / 'Add to Home screen' par click karein.";
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        msg = "Safari me Share (⬆️) → 'Add to Home Screen' par click karein.";
+      } else if (/Android/i.test(ua)) {
+        msg = "Chrome menu (⋮) → 'Install app' ya 'Add to Home screen' par click karein.";
+      }
+      alert(msg);
     }
+  }
+
+  // Show install button on load if not installed (fallback)
+  if (!isInstalled) {
+    // Show after a short delay even if beforeinstallprompt hasn't fired
+    setTimeout(() => {
+      if (!isInstalled) menuInstallBtn.classList.add('show');
+    }, 1000);
   }
 
   // ===== SERVICE WORKER =====
@@ -376,247 +257,121 @@
   }
 
   // ===== NAVIGATION =====
-  function render() {
-    if (state.screen === 'subjects') renderSubjects();
-    else if (state.screen === 'chapters') renderChapters();
-    else if (state.screen === 'contents') renderContents();
-    renderBreadcrumb();
-    updateSearchPlaceholder();
-  }
-
-  function renderBreadcrumb() {
-    breadcrumbEl.innerHTML = '';
-    const crumbs = [];
-    crumbs.push({ label: 'Subjects', active: state.screen === 'subjects', onClick: () => goSubjects() });
-    if (state.subject) {
-      crumbs.push({ label: state.subject.name, active: state.screen === 'chapters', onClick: () => state.screen === 'contents' ? goChapters(state.subject) : null });
-    }
-    if (state.chapter) {
-      crumbs.push({ label: state.chapter.title, active: state.screen === 'contents' });
-    }
-    crumbs.forEach((c, i) => {
-      if (i > 0) {
-        const sep = document.createElement('span');
-        sep.className = 'sep'; sep.textContent = '›';
-        breadcrumbEl.appendChild(sep);
-      }
-      const el = document.createElement('span');
-      el.textContent = c.label;
-      el.className = c.active ? 'current' : 'crumb';
-      if (c.onClick) el.onclick = c.onClick;
-      breadcrumbEl.appendChild(el);
-    });
-  }
-
-  function updateSearchPlaceholder() {
-    if (state.screen === 'subjects') searchInput.placeholder = '🔍 Search subjects...';
-    else if (state.screen === 'chapters') searchInput.placeholder = '🔍 Search chapters...';
-    else searchInput.placeholder = '🔍 Search PDFs...';
-    searchInput.value = state.searchTerm;
-  }
-
-  function showSkeleton(count = 4) {
-    contentEl.innerHTML = '';
-    for (let i = 0; i < count; i++) {
-      const s = document.createElement('div');
-      s.className = 'skeleton';
-      contentEl.appendChild(s);
-    }
-  }
-
-  function showEmpty(emoji, msg) {
-    contentEl.innerHTML = `<div class="empty-state"><div class="emoji">${emoji}</div><p>${msg}</p></div>`;
-  }
-
-  function listItem({ icon, iconClass, title, sub, chevron, onClick }) {
-    const btn = document.createElement('button');
-    btn.className = 'list-item';
-    btn.innerHTML = `
-      <div class="list-icon ${iconClass || ''}">${icon}</div>
-      <div class="list-text">
-        <div class="list-title"></div>
-        ${sub ? '<div class="list-sub"></div>' : ''}
-      </div>
-      ${chevron ? '<div class="list-chevron">›</div>' : ''}
-    `;
-    btn.querySelector('.list-title').textContent = title;
-    if (sub) btn.querySelector('.list-sub').textContent = sub;
-    btn.onclick = onClick;
-    return btn;
+  function showScreen(name) {
+    Object.keys(screens).forEach(k => screens[k].classList.remove('active'));
+    screens[name].classList.add('active');
   }
 
   // ===== DATA LOADING =====
   async function loadSubjects() {
-    state.screen = 'subjects';
-    state.subject = null;
-    state.chapter = null;
-    state.searchTerm = '';
-    searchInput.value = '';
-    topbarTitle.textContent = 'Alpha Notes';
-    showSkeleton(5);
-    renderBreadcrumb();
-    updateSearchPlaceholder();
+    subjectsList.innerHTML = '<p style="color:#94a3b8;padding:10px;">Loading subjects...</p>';
     try {
       const { data, error } = await supabaseClient
         .from('subjects').select('*').order('order_index', { ascending: true });
       if (error) throw error;
-      state.subjects = data || [];
-      renderSubjects();
+      subjectsList.innerHTML = '';
+      (data || []).forEach(sub => {
+        const btn = document.createElement('button');
+        btn.className = 'list-item';
+        btn.textContent = sub.name;
+        btn.onclick = () => openSubject(sub);
+        subjectsList.appendChild(btn);
+      });
+      if ((data || []).length === 0) {
+        subjectsList.innerHTML = '<p style="color:#94a3b8;padding:10px;">No subjects found.</p>';
+      }
     } catch (err) {
       console.error('Subjects error:', err);
-      showEmpty('⚠️', 'Subjects load nahi ho paye. Internet check karein.');
+      subjectsList.innerHTML = '<p style="color:#ef4444;padding:10px;">Failed to load subjects. Check internet.</p>';
     }
   }
 
-  function renderSubjects() {
-    contentEl.innerHTML = '';
-    const q = state.searchTerm.toLowerCase();
-    const list = state.subjects.filter(s => !q || s.name.toLowerCase().includes(q));
-    if (list.length === 0) {
-      showEmpty('📚', q ? 'Koi subject nahi mila' : 'Abhi koi subject nahi hai');
-      return;
-    }
-    list.forEach(sub => {
-      const btn = listItem({
-        icon: (sub.name || '?')[0].toUpperCase(),
-        title: sub.name,
-        sub: 'Tap to view chapters',
-        chevron: true,
-        onClick: () => goChapters(sub),
-      });
-      contentEl.appendChild(btn);
-    });
-    if (!isInstalled) {
-      const installWrap = document.createElement('div');
-      installWrap.innerHTML = `<button id="install-btn" style="display:block;" onclick="installPWA()">📲 Install Alpha App</button>`;
-      contentEl.appendChild(installWrap);
-    }
-  }
-
-  async function goChapters(sub) {
-    state.screen = 'chapters';
-    state.subject = sub;
-    state.chapter = null;
-    state.searchTerm = '';
-    searchInput.value = '';
-    topbarTitle.textContent = sub.name;
-    showSkeleton(4);
-    renderBreadcrumb();
-    updateSearchPlaceholder();
+  async function openSubject(sub) {
+    chapterSubjectTitle.textContent = sub.name;
+    showScreen('chapters');
+    chaptersList.innerHTML = '<p style="color:#94a3b8;padding:10px;">Loading chapters...</p>';
     try {
       const { data, error } = await supabaseClient
         .from('chapters').select('*').eq('subject_id', sub.id).order('order_index', { ascending: true });
       if (error) throw error;
-      state.chapters = data || [];
-      renderChapters();
+      chaptersList.innerHTML = '';
+      (data || []).forEach(chap => {
+        const btn = document.createElement('button');
+        btn.className = 'list-item';
+        btn.textContent = chap.title;
+        btn.onclick = () => openChapter(chap);
+        chaptersList.appendChild(btn);
+      });
+      if ((data || []).length === 0) {
+        chaptersList.innerHTML = '<p style="color:#94a3b8;padding:10px;">No chapters found.</p>';
+      }
     } catch (err) {
       console.error('Chapters error:', err);
-      showEmpty('⚠️', 'Chapters load nahi ho paye.');
+      chaptersList.innerHTML = '<p style="color:#ef4444;padding:10px;">Failed to load chapters.</p>';
     }
   }
 
-  function renderChapters() {
-    contentEl.innerHTML = '';
-    const q = state.searchTerm.toLowerCase();
-    const list = state.chapters.filter(c => !q || c.title.toLowerCase().includes(q));
-    if (list.length === 0) {
-      showEmpty('📖', q ? 'Koi chapter nahi mila' : 'Is subject me koi chapter nahi hai');
-      return;
-    }
-    list.forEach(chap => {
-      const btn = listItem({
-        icon: '📖',
-        title: chap.title,
-        sub: 'Tap to view PDFs',
-        chevron: true,
-        onClick: () => goContents(chap),
-      });
-      contentEl.appendChild(btn);
-    });
-  }
-
-  async function goContents(chap) {
-    state.screen = 'contents';
-    state.chapter = chap;
-    state.searchTerm = '';
-    searchInput.value = '';
-    topbarTitle.textContent = chap.title;
-    showSkeleton(4);
-    renderBreadcrumb();
-    updateSearchPlaceholder();
+  async function openChapter(chap) {
+    contentChapterTitle.textContent = chap.title;
+    showScreen('content');
+    contentsList.innerHTML = '<p style="color:#94a3b8;padding:10px;">Loading PDFs...</p>';
     try {
       const { data, error } = await supabaseClient
         .from('contents').select('*').eq('chapter_id', chap.id).order('order_index', { ascending: true });
       if (error) throw error;
-      state.contents = data || [];
-      renderContents();
+      contentsList.innerHTML = '';
+      (data || []).forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'list-item';
+        let title = item.title || decodeURIComponent((item.pdf_url || '').split('/').pop().replace('.pdf', '')) || 'Untitled';
+        btn.textContent = '📄 ' + title;
+        btn.onclick = () => openPDF(item.pdf_url, title);
+        contentsList.appendChild(btn);
+      });
+      if ((data || []).length === 0) {
+        contentsList.innerHTML = '<p style="color:#94a3b8;padding:10px;">No PDFs found.</p>';
+      }
     } catch (err) {
       console.error('Contents error:', err);
-      showEmpty('⚠️', 'PDFs load nahi ho paye.');
+      contentsList.innerHTML = '<p style="color:#ef4444;padding:10px;">Failed to load PDFs.</p>';
     }
-  }
-
-  function renderContents() {
-    contentEl.innerHTML = '';
-    const q = state.searchTerm.toLowerCase();
-    const list = state.contents.filter(item => {
-      const t = (item.title || item.pdf_url || '').toLowerCase();
-      return !q || t.includes(q);
-    });
-    if (list.length === 0) {
-      showEmpty('📄', q ? 'Koi PDF nahi mila' : 'Is chapter me koi PDF nahi hai');
-      return;
-    }
-    list.forEach(item => {
-      const title = item.title || decodeURIComponent((item.pdf_url || '').split('/').pop().replace('.pdf', '')) || 'Untitled PDF';
-      const btn = listItem({
-        icon: '📄',
-        iconClass: 'pdf',
-        title,
-        sub: 'Tap to open PDF',
-        chevron: true,
-        onClick: () => openPDF(item.pdf_url, title),
-      });
-      contentEl.appendChild(btn);
-    });
   }
 
   // ===== PDF VIEWER =====
   async function openPDF(rawUrl, title) {
     pdfTitle.textContent = title || 'PDF';
-    pageIndicator.textContent = '…';
     pdfViewer.classList.add('active');
     pdfLoader.classList.add('active');
     pdfPages.innerHTML = '';
-    state.renderedPages.clear();
-    if (state.observer) { state.observer.disconnect(); state.observer = null; }
+    renderedPages.clear();
+    if (observer) { observer.disconnect(); observer = null; }
 
     try {
       let finalUrl = rawUrl;
       if (!rawUrl.startsWith('http')) {
-        finalUrl = `${SUPABASE_URL}/storage/v1/object/public/Alpha%20pdf/${encodeURIComponent(rawUrl)}`;
+        finalUrl = "https://sarergpgiwmgbsinbznr.supabase.co/storage/v1/object/public/Alpha%20pdf/" + encodeURIComponent(rawUrl);
       } else {
-        const u = new URL(rawUrl);
-        const enc = u.pathname.split('/').map(seg => encodeURIComponent(decodeURIComponent(seg))).join('/');
-        finalUrl = `${u.origin}${enc}${u.search}`;
+        const urlObj = new URL(rawUrl);
+        const encodedPath = urlObj.pathname.split('/').map(seg => encodeURIComponent(decodeURIComponent(seg))).join('/');
+        finalUrl = `${urlObj.origin}${encodedPath}${urlObj.search}`;
       }
 
-      const res = await fetch(finalUrl);
-      if (!res.ok) throw new Error('Fetch failed: ' + res.status);
-      const blob = await res.blob();
+      const response = await fetch(finalUrl);
+      if (!response.ok) throw new Error('Fetch fail: ' + response.status);
+      const blob = await response.blob();
 
-      if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
-      state.blobUrl = URL.createObjectURL(blob);
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = URL.createObjectURL(blob);
 
-      const pdf = await pdfjsLib.getDocument(state.blobUrl).promise;
-      state.currentPDF = pdf;
-      state.totalPages = pdf.numPages;
-      pageIndicator.textContent = `1 / ${state.totalPages}`;
+      const pdf = await pdfjsLib.getDocument(currentBlobUrl).promise;
+      currentPDF = pdf;
+      totalPages = pdf.numPages;
 
       pdfLoader.classList.remove('active');
 
       await renderPage(1);
-      if (state.totalPages >= 2) await renderPage(2);
+      if (totalPages >= 2) await renderPage(2);
+
       setupObserver();
     } catch (err) {
       pdfLoader.classList.remove('active');
@@ -626,10 +381,11 @@
     }
   }
 
-  async function renderPage(n) {
-    if (state.renderedPages.has(n)) return;
-    state.renderedPages.add(n);
-    const page = await state.currentPDF.getPage(n);
+  async function renderPage(pageNum) {
+    if (renderedPages.has(pageNum)) return;
+    renderedPages.add(pageNum);
+
+    const page = await currentPDF.getPage(pageNum);
     const containerWidth = pdfPages.clientWidth || window.innerWidth;
     const unscaled = page.getViewport({ scale: 1 });
     const scale = containerWidth / unscaled.width;
@@ -641,55 +397,38 @@
     canvas.height = viewport.height;
     canvas.style.width = '100%';
     canvas.style.height = 'auto';
-    canvas.dataset.page = n;
+    canvas.dataset.page = pageNum;
 
     pdfPages.appendChild(canvas);
     await page.render({ canvasContext: ctx, viewport }).promise;
   }
 
   function setupObserver() {
-    if (state.observer) state.observer.disconnect();
-    state.observer = new IntersectionObserver((entries) => {
+    if (observer) observer.disconnect();
+    observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const p = parseInt(entry.target.dataset.page, 10);
-          pageIndicator.textContent = `${p} / ${state.totalPages}`;
-          if (p + 1 <= state.totalPages && !state.renderedPages.has(p + 1)) {
+          if (p + 1 <= totalPages && !renderedPages.has(p + 1)) {
             renderPage(p + 1).then(() => {
-              const next = pdfPages.querySelector(`canvas[data-page="${p + 1}"]`);
-              if (next && state.observer) state.observer.observe(next);
+              const nextCanvas = pdfPages.querySelector(`canvas[data-page="${p + 1}"]`);
+              if (nextCanvas && observer) observer.observe(nextCanvas);
             });
           }
         }
       });
     }, { root: pdfPages, rootMargin: '300px' });
 
-    pdfPages.querySelectorAll('canvas').forEach(c => state.observer.observe(c));
+    pdfPages.querySelectorAll('canvas').forEach(c => observer.observe(c));
   }
 
   function closePDF() {
     pdfViewer.classList.remove('active');
     pdfPages.innerHTML = '';
-    state.renderedPages.clear();
-    state.currentPDF = null;
-    if (state.observer) { state.observer.disconnect(); state.observer = null; }
-    if (state.blobUrl) { URL.revokeObjectURL(state.blobUrl); state.blobUrl = null; }
-  }
-
-  // ===== SEARCH =====
-  searchInput.addEventListener('input', (e) => {
-    state.searchTerm = e.target.value;
-    if (state.screen === 'subjects') renderSubjects();
-    else if (state.screen === 'chapters') renderChapters();
-    else renderContents();
-  });
-
-  // ===== SCROLL TO TOP =====
-  contentEl.addEventListener('scroll', () => {
-    fabTop.classList.toggle('show', contentEl.scrollTop > 400);
-  });
-  function scrollToTop() {
-    contentEl.scrollTo({ top: 0, behavior: 'smooth' });
+    renderedPages.clear();
+    currentPDF = null;
+    if (observer) { observer.disconnect(); observer = null; }
+    if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
   }
 
   // ===== ANTI-INSPECT =====
