@@ -1,4 +1,4 @@
-const CACHE = 'alpha-v5';
+const CACHE = 'alpha-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -38,13 +38,23 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // HTML → network first (fast fresh load)
+  if (request.headers.get('accept')?.includes('text/html')) {
+    e.respondWith(
+      fetch(request).then(res => {
+        if (res.ok) caches.open(CACHE).then(c => c.put(request, res.clone()));
+        return res;
+      }).catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Static assets → cache first
   e.respondWith(
     caches.match(request).then(cached => {
       const fetchPromise = fetch(request).then(res => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(request, clone)).catch(() => {});
-        }
+        if (res && res.ok) caches.open(CACHE).then(c => c.put(request, res.clone())).catch(() => {});
         return res;
       }).catch(() => cached);
       return cached || fetchPromise;
@@ -52,7 +62,6 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Background FCM notification
 messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || payload.data?.title || 'Alpha';
   const options = {
@@ -65,7 +74,6 @@ messaging.onBackgroundMessage((payload) => {
   return self.registration.showNotification(title, options);
 });
 
-// Notification click
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = new URL(event.notification.data?.url || './', self.location.origin).href;
