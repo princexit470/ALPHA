@@ -575,8 +575,12 @@
       let errMsg = e.message || "Action failed.";
       if(e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
           errMsg = "Email ya Password galat hai.";
+      } else if (e.code === 'auth/email-already-in-use') {
+          errMsg = "Ye email pehle se registered hai. Login karo ya password reset karo.";
+      } else if (e.code === 'auth/operation-not-allowed') {
+          errMsg = "Email/Password login disabled hai. Firebase Console me enable karo.";
       } else if (errMsg.includes("PERMISSION_DENIED")) {
-          errMsg = "Permission Denied: Firebase Rules update karo.";
+          errMsg = "Permission Denied: Firebase Database Rules update karo.";
       }
       alertMsg("Error", errMsg);
   };
@@ -810,21 +814,26 @@
       });
   }
 
-  // ===== AUTH (FIXED — no isAppInitialized flag) =====
+  // ===== AUTH (CRASH-PROOF) =====
   onAuthStateChanged(auth, async (user) => {
       document.getElementById('splash-screen').style.display = 'none';
-      if (user) {
-          const isAdminUser = user.email === CFG.ADMIN_EMAIL;
-          isAdmin = isAdminUser;
-          if (isAdminUser) {
-              uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
-              initApp(uData);
+      try {
+          if (user) {
+              const isAdminUser = user.email === CFG.ADMIN_EMAIL;
+              isAdmin = isAdminUser;
+              if (isAdminUser) {
+                  uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
+                  initApp(uData);
+              } else {
+                  const snap = await get(ref(db, 'users/' + user.uid));
+                  if(snap.exists()) { uData = snap.val(); initApp(uData); }
+                  else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
+              }
           } else {
-              const snap = await get(ref(db, 'users/' + user.uid));
-              if(snap.exists()) { uData = snap.val(); initApp(uData); }
-              else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
+              document.getElementById('auth-screen').style.display = 'flex';
           }
-      } else {
+      } catch(err) {
+          console.error("Auth state error:", err);
           document.getElementById('auth-screen').style.display = 'flex';
       }
   });
@@ -849,59 +858,74 @@
   window.registerUser = async () => {
       const e = document.getElementById('reg-email').value.trim(), p = document.getElementById('reg-pass').value;
       if(p.length < 6) return alertMsg("Error", "Password must be 6+ chars.");
-      try { await createUserWithEmailAndPassword(auth, e, p); showAuth('step-setup'); } catch(er) { errHndl(er); }
+      try {
+          await createUserWithEmailAndPassword(auth, e, p);
+          showAuth('step-setup');
+      } catch(er) { errHndl(er); }
   };
 
   window.saveProfile = async () => {
-      const n = document.getElementById('set-name').value, u = document.getElementById('set-user').value.toLowerCase().trim(), c = document.getElementById('set-class').value, s = document.getElementById('set-stream').value, m = document.getElementById('set-medium').value;
-      if(!n||!u||!c||!s||!m) return alertMsg("Error", "Fill all details.");
-      if(!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Username: 3-20 chars, a-z, 0-9, _ only.");
-      const snap = await get(ref(db, 'usernames/'+u));
-      if(snap.exists()) return alertMsg("Error", "Username already taken!");
-      const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid: auth.currentUser.uid, feeTotal: 0, feePaid: 0 };
       try {
-          await set(ref(db, 'users/' + auth.currentUser.uid), obj);
-          await set(ref(db, 'usernames/' + u), auth.currentUser.uid);
-          uData = obj; initApp(obj);
-      } catch(er) { errHndl(er); }
+          const n = document.getElementById('set-name').value.trim();
+          const u = document.getElementById('set-user').value.toLowerCase().trim();
+          const c = document.getElementById('set-class').value;
+          const s = document.getElementById('set-stream').value;
+          const m = document.getElementById('set-medium').value;
+
+          if(!n || !u || !c || !s || !m) return alertMsg("Error", "Fill all details.");
+          if(!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Username: 3-20 chars (a-z, 0-9, _ only — capital letters allowed nahi).");
+
+          if (!auth.currentUser) return alertMsg("Error", "Session expired. Please login again.");
+
+          const uid = auth.currentUser.uid;
+          const snap = await get(ref(db, 'usernames/' + u));
+          if(snap.exists() && snap.val() !== uid) return alertMsg("Error", "Username already taken!");
+
+          const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid, feeTotal: 0, feePaid: 0 };
+          await set(ref(db, 'users/' + uid), obj);
+          await set(ref(db, 'usernames/' + u), uid);
+          uData = obj;
+          initApp(obj);
+      } catch(err) {
+          console.error("saveProfile error:", err);
+          alertMsg("Error", err.message || "Profile save failed");
+      }
   };
 
   // ===== INIT APP =====
   function initApp(data) {
-      uData = data;
-      currentClass = isAdmin ? '9th' : (data.class || '9th');
-      document.getElementById('auth-screen').style.display = 'none';
-      document.getElementById('main-app').style.display = 'flex';
-      document.getElementById('splash-screen').style.display = 'none';
-      populateProfileUI();
-      setupAdminUI();
-      if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
-      requestNotificationPermission();
-      setupFCM();
-      Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotificationSystem() ]);
-      initCommunity();
-      renderClassSwitcher();
-      usersMenuItem.style.display = isAdmin ? 'flex' : 'none';
-      uploadsMenuItem.style.display = isAdmin ? 'flex' : 'none';
-      updateChatBadge();
-      listenAllChats();
-      pushNav({});
-      setupTextareaAutoResize();
+      try {
+          uData = data;
+          currentClass = isAdmin ? '9th' : (data.class || '9th');
+          document.getElementById('auth-screen').style.display = 'none';
+          document.getElementById('main-app').style.display = 'flex';
+          document.getElementById('splash-screen').style.display = 'none';
+          populateProfileUI();
+          setupAdminUI();
+          if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
+          requestNotificationPermission().catch(()=>{});
+          setupFCM().catch(e => console.error('FCM skipped:', e));
+          Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotificationSystem() ]).catch(e => console.error('Data load err:', e));
+          initCommunity();
+          renderClassSwitcher();
+          usersMenuItem.style.display = isAdmin ? 'flex' : 'none';
+          uploadsMenuItem.style.display = isAdmin ? 'flex' : 'none';
+          updateChatBadge();
+          listenAllChats();
+          pushNav({});
+          setupTextareaAutoResize();
+      } catch(err) {
+          console.error("initApp error:", err);
+      }
   }
 
   function setupTextareaAutoResize() {
       const ta = document.getElementById('chat-input');
       if (!ta) return;
-      const resize = () => {
-          ta.style.height = 'auto';
-          ta.style.height = Math.min(ta.scrollHeight, 80) + 'px';
-      };
+      const resize = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 80) + 'px'; };
       ta.addEventListener('input', resize);
       ta.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              sendChatMsg();
-          }
+          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMsg(); }
       });
       resize();
   }
@@ -926,72 +950,15 @@
       let formHtml = '';
       const classOptions = `<option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option>`;
       if (type === 'banner') {
-          formHtml = `
-              <label class="form-label">Banner Title</label>
-              <input type="text" id="f-banner-title" placeholder="Title">
-              <label class="form-label">Subtitle</label>
-              <input type="text" id="f-banner-sub" placeholder="Subtitle">
-              <label class="form-label">Image File (upload)</label>
-              <div class="file-upload-box">📁 Select Image <input type="file" id="f-banner-file" accept="image/*"></div>
-              <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
-              <label class="form-label">Image URL</label>
-              <input type="text" id="f-banner-url" placeholder="https://...">
-              <label class="form-label">Target Class</label>
-              <select id="f-banner-class"><option value="all">All Classes</option>${classOptions}</select>
-              <button class="btn" onclick="submitAdminForm('banner')">Add Banner</button>`;
+          formHtml = `<label class="form-label">Banner Title</label><input type="text" id="f-banner-title" placeholder="Title"><label class="form-label">Subtitle</label><input type="text" id="f-banner-sub" placeholder="Subtitle"><label class="form-label">Image File (upload)</label><div class="file-upload-box">📁 Select Image <input type="file" id="f-banner-file" accept="image/*"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">Image URL</label><input type="text" id="f-banner-url" placeholder="https://..."><label class="form-label">Target Class</label><select id="f-banner-class"><option value="all">All Classes</option>${classOptions}</select><button class="btn" onclick="submitAdminForm('banner')">Add Banner</button>`;
       } else if (type === 'topper') {
-          formHtml = `
-              <label class="form-label">Student Name</label>
-              <input type="text" id="f-top-name" placeholder="Name">
-              <label class="form-label">Score</label>
-              <input type="text" id="f-top-score" placeholder="98%">
-              <label class="form-label">Photo (upload)</label>
-              <div class="file-upload-box">📁 Select Photo <input type="file" id="f-top-file" accept="image/*"></div>
-              <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
-              <label class="form-label">Photo URL</label>
-              <input type="text" id="f-top-url" placeholder="https://...">
-              <label class="form-label">Target Class</label>
-              <select id="f-top-class"><option value="all">All Classes</option>${classOptions}</select>
-              <button class="btn" onclick="submitAdminForm('topper')">Add Topper</button>`;
+          formHtml = `<label class="form-label">Student Name</label><input type="text" id="f-top-name" placeholder="Name"><label class="form-label">Score</label><input type="text" id="f-top-score" placeholder="98%"><label class="form-label">Photo (upload)</label><div class="file-upload-box">📁 Select Photo <input type="file" id="f-top-file" accept="image/*"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">Photo URL</label><input type="text" id="f-top-url" placeholder="https://..."><label class="form-label">Target Class</label><select id="f-top-class"><option value="all">All Classes</option>${classOptions}</select><button class="btn" onclick="submitAdminForm('topper')">Add Topper</button>`;
       } else if (type === 'batch') {
-          formHtml = `
-              <label class="form-label">Time</label>
-              <input type="text" id="f-batch-time" placeholder="10:00 AM">
-              <label class="form-label">Subject / Batch Name</label>
-              <input type="text" id="f-batch-sub" placeholder="Physics">
-              <label class="form-label">Live Class Link</label>
-              <input type="text" id="f-batch-link" placeholder="https://zoom.us/...">
-              <label class="form-label">Class</label>
-              <select id="f-batch-class">${classOptions}</select>
-              <button class="btn" onclick="submitAdminForm('batch')">Add Live Class</button>`;
+          formHtml = `<label class="form-label">Time</label><input type="text" id="f-batch-time" placeholder="10:00 AM"><label class="form-label">Subject / Batch Name</label><input type="text" id="f-batch-sub" placeholder="Physics"><label class="form-label">Live Class Link</label><input type="text" id="f-batch-link" placeholder="https://zoom.us/..."><label class="form-label">Class</label><select id="f-batch-class">${classOptions}</select><button class="btn" onclick="submitAdminForm('batch')">Add Live Class</button>`;
       } else if (type === 'note') {
-          formHtml = `
-              <label class="form-label">Title</label>
-              <input type="text" id="f-note-title" placeholder="Note Title">
-              <label class="form-label">Subject</label>
-              <select id="f-note-sub"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>English</option></select>
-              <label class="form-label">PDF File (upload)</label>
-              <div class="file-upload-box">📁 Select PDF <input type="file" id="f-note-file" accept=".pdf,.doc,.docx"></div>
-              <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
-              <label class="form-label">PDF URL</label>
-              <input type="text" id="f-note-url" placeholder="https://...">
-              <label class="form-label">Class</label>
-              <select id="f-note-class">${classOptions}</select>
-              <button class="btn" onclick="submitAdminForm('note')">Add Note</button>`;
+          formHtml = `<label class="form-label">Title</label><input type="text" id="f-note-title" placeholder="Note Title"><label class="form-label">Subject</label><select id="f-note-sub"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>English</option></select><label class="form-label">PDF File (upload)</label><div class="file-upload-box">📁 Select PDF <input type="file" id="f-note-file" accept=".pdf,.doc,.docx"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">PDF URL</label><input type="text" id="f-note-url" placeholder="https://..."><label class="form-label">Class</label><select id="f-note-class">${classOptions}</select><button class="btn" onclick="submitAdminForm('note')">Add Note</button>`;
       } else if (type === 'pdf') {
-          formHtml = `
-              <label class="form-label">Title</label>
-              <input type="text" id="f-pdf-title" placeholder="PDF Title">
-              <label class="form-label">Folder</label>
-              <input type="text" id="f-pdf-folder" placeholder="Physics">
-              <label class="form-label">PDF File (upload)</label>
-              <div class="file-upload-box">📁 Select PDF <input type="file" id="f-pdf-file" accept=".pdf"></div>
-              <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
-              <label class="form-label">PDF URL</label>
-              <input type="text" id="f-pdf-url" placeholder="https://...">
-              <label class="form-label">Class</label>
-              <select id="f-pdf-class">${classOptions}</select>
-              <button class="btn" onclick="submitAdminForm('pdf')">Add PDF</button>`;
+          formHtml = `<label class="form-label">Title</label><input type="text" id="f-pdf-title" placeholder="PDF Title"><label class="form-label">Folder</label><input type="text" id="f-pdf-folder" placeholder="Physics"><label class="form-label">PDF File (upload)</label><div class="file-upload-box">📁 Select PDF <input type="file" id="f-pdf-file" accept=".pdf"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">PDF URL</label><input type="text" id="f-pdf-url" placeholder="https://..."><label class="form-label">Class</label><select id="f-pdf-class">${classOptions}</select><button class="btn" onclick="submitAdminForm('pdf')">Add PDF</button>`;
       }
       bodyEl.innerHTML = formHtml;
       modal.style.display = 'flex';
@@ -999,7 +966,7 @@
   };
   window.closeAdminForm = () => { document.getElementById('admin-form-modal').style.display = 'none'; };
 
-  // ===== BACKGROUND UPLOAD MANAGER =====
+  // ===== UPLOAD MANAGER =====
   function renderUploadsUI() {
       const badge = document.getElementById('uploads-badge');
       const active = uploadQueue.filter(u => u.status === 'uploading' || u.status === 'pending').length;
@@ -1014,11 +981,7 @@
           const barClass = u.status === 'done' ? 'done' : (u.status === 'failed' ? 'fail' : '');
           const statusText = u.status === 'done' ? '✅ Done' : (u.status === 'failed' ? '❌ Failed' : (u.status === 'uploading' ? `Uploading ${pct}%` : '⏳ Pending'));
           const statusColor = u.status === 'done' ? 'var(--success)' : (u.status === 'failed' ? 'var(--danger)' : 'var(--primary)');
-          body.innerHTML += `<div class="upload-row">
-              <div class="u-name"><span>${escapeHtml(u.name)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.type)}</span></div>
-              <div class="upload-bar"><div class="upload-bar-fill ${barClass}" style="width:${pct}%"></div></div>
-              <div class="u-status" style="color:${statusColor};">${statusText}${u.error ? ' — ' + escapeHtml(u.error) : ''}</div>
-          </div>`;
+          body.innerHTML += `<div class="upload-row"><div class="u-name"><span>${escapeHtml(u.name)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.type)}</span></div><div class="upload-bar"><div class="upload-bar-fill ${barClass}" style="width:${pct}%"></div></div><div class="u-status" style="color:${statusColor};">${statusText}${u.error ? ' — ' + escapeHtml(u.error) : ''}</div></div>`;
       });
   }
   window.openUploadsModal = () => {
@@ -1039,10 +1002,7 @@
       uploadQueue.push(item);
       renderUploadsUI();
       try {
-          const url = await uploadToCloudinary(file, (pct) => {
-              item.progress = pct;
-              renderUploadsUI();
-          });
+          const url = await uploadToCloudinary(file, (pct) => { item.progress = pct; renderUploadsUI(); });
           item.progress = 100; item.status = 'done'; renderUploadsUI();
           if (onDone) await onDone(url);
       } catch(e) {
@@ -1064,7 +1024,6 @@
               const meta = { title, sub, class: targetClass };
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0]; closeAdminForm();
-                  alertMsg("Upload Started", "Background me upload ho raha hai.");
                   startBackgroundUpload(f, 'Banner', meta, async (uploadedUrl) => {
                       await push(ref(db, 'banners'), { ...meta, url: uploadedUrl, ts: Date.now() });
                   });
@@ -1083,7 +1042,6 @@
               const meta = { name, score, class: targetClass };
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0]; closeAdminForm();
-                  alertMsg("Upload Started", "Background me upload ho raha hai.");
                   startBackgroundUpload(f, 'Topper', meta, async (uploadedUrl) => {
                       await push(ref(db, 'toppers'), { ...meta, url: uploadedUrl, ts: Date.now() });
                   });
@@ -1109,7 +1067,6 @@
               const meta = { title, sub, class: cls };
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0]; closeAdminForm();
-                  alertMsg("Upload Started", "Background me upload ho raha hai.");
                   startBackgroundUpload(f, 'Note', meta, async (uploadedUrl) => {
                       await push(ref(db, 'notes'), { ...meta, url: uploadedUrl, ts: Date.now() });
                   });
@@ -1128,7 +1085,6 @@
               const meta = { title, folder, class: cls };
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0]; closeAdminForm();
-                  alertMsg("Upload Started", "Background me upload ho raha hai.");
                   startBackgroundUpload(f, 'PDF', meta, async (uploadedUrl) => {
                       await push(ref(db, 'supabase_pdfs'), { ...meta, url: uploadedUrl, ts: Date.now(), uploadedBy: auth.currentUser.email });
                   });
@@ -1145,11 +1101,9 @@
   window.deleteItem = async (path) => {
       if (!isAdmin) return;
       if (!confirm("Delete this item?")) return;
-      try { await remove(ref(db, path)); alertMsg("Deleted", "Removed."); }
-      catch(e) { errHndl(e); }
+      try { await remove(ref(db, path)); alertMsg("Deleted", "Removed."); } catch(e) { errHndl(e); }
   };
 
-  // ===== USERS LIST =====
   window.openUsersList = () => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
       closeSidebar();
@@ -1166,11 +1120,7 @@
               count++;
               const pending = (u.feeTotal || 0) - (u.feePaid || 0);
               const feeBadge = pending > 0 ? `<span class="fee-badge fee-pending">₹${pending} due</span>` : `<span class="fee-badge fee-paid">Paid</span>`;
-              body.innerHTML += `<div class="chat-row" onclick="openUserDetail('${escapeHtml(u.username)}')" style="margin-bottom:10px;">
-                  <div class="avatar-circle">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
-                  <div style="flex:1;"><b style="color:var(--text-color);">${escapeHtml(u.name)}</b><div style="font-size:12px;color:var(--text-muted);">@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</div></div>
-                  ${feeBadge}
-              </div>`;
+              body.innerHTML += `<div class="chat-row" onclick="openUserDetail('${escapeHtml(u.username)}')" style="margin-bottom:10px;"><div class="avatar-circle">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><div style="flex:1;"><b style="color:var(--text-color);">${escapeHtml(u.name)}</b><div style="font-size:12px;color:var(--text-muted);">@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</div></div>${feeBadge}</div>`;
           });
           if (count === 0) body.innerHTML = '<p style="color:var(--text-muted);">No users yet.</p>';
       }, { onlyOnce: true });
@@ -1186,40 +1136,7 @@
       const u = userSnap.val();
       const pending = (u.feeTotal || 0) - (u.feePaid || 0);
       const body = document.getElementById('user-detail-body');
-      body.innerHTML = `
-          <div style="text-align:center; margin-bottom:20px;">
-              <div class="avatar-circle" style="width:80px; height:80px; font-size:36px; margin:0 auto 10px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
-              <h3 style="color:var(--text-color);">${escapeHtml(u.name)}</h3>
-              <p style="color:var(--primary); font-weight:bold;">@${escapeHtml(u.username)}</p>
-          </div>
-          <div class="card">
-              <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${escapeHtml(u.email || '-')}</span></div>
-              <div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(u.class || '-')}</span></div>
-              <div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(u.stream || '-')}</span></div>
-              <div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(u.medium || '-')}</span></div>
-              <div class="detail-row"><span class="detail-label">Fee Total</span><span class="detail-value">₹${u.feeTotal || 0}</span></div>
-              <div class="detail-row"><span class="detail-label">Fee Paid</span><span class="detail-value">₹${u.feePaid || 0}</span></div>
-              <div class="detail-row"><span class="detail-label">Pending</span><span class="detail-value" style="color:${pending > 0 ? 'var(--danger)' : 'var(--success)'};">₹${pending}</span></div>
-          </div>
-          <h4 style="margin:15px 0 10px; color:var(--primary);">Update Fee</h4>
-          <div class="card">
-              <label class="form-label">Total Fee (₹)</label>
-              <input type="number" id="fee-total" value="${u.feeTotal || 0}">
-              <label class="form-label">Paid Fee (₹)</label>
-              <input type="number" id="fee-paid" value="${u.feePaid || 0}">
-              <button class="btn" onclick="updateUserFee('${escapeHtml(uid)}')">Save Fee</button>
-          </div>
-          <h4 style="margin:15px 0 10px; color:var(--primary);">Send Notification</h4>
-          <div class="card">
-              <label class="form-label">Title</label>
-              <input type="text" id="user-notif-title" placeholder="Notification Title">
-              <label class="form-label">Message</label>
-              <textarea id="user-notif-msg" placeholder="Message..." style="height:70px;"></textarea>
-              <button class="btn" onclick="sendUserNotification('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Send Notification</button>
-              ${pending > 0 ? `<button class="btn-warning" style="width:100%; margin-top:10px;" onclick="sendFeeReminder('${escapeHtml(uid)}', '${escapeHtml(u.username)}', ${pending})">Send Fee Reminder (₹${pending} due)</button>` : ''}
-          </div>
-          <button class="btn-danger" style="width:100%; margin-top:10px;" onclick="blockUser('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Block User</button>
-      `;
+      body.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div class="avatar-circle" style="width:80px; height:80px; font-size:36px; margin:0 auto 10px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><h3 style="color:var(--text-color);">${escapeHtml(u.name)}</h3><p style="color:var(--primary); font-weight:bold;">@${escapeHtml(u.username)}</p></div><div class="card"><div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${escapeHtml(u.email || '-')}</span></div><div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(u.class || '-')}</span></div><div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(u.stream || '-')}</span></div><div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(u.medium || '-')}</span></div><div class="detail-row"><span class="detail-label">Fee Total</span><span class="detail-value">₹${u.feeTotal || 0}</span></div><div class="detail-row"><span class="detail-label">Fee Paid</span><span class="detail-value">₹${u.feePaid || 0}</span></div><div class="detail-row"><span class="detail-label">Pending</span><span class="detail-value" style="color:${pending > 0 ? 'var(--danger)' : 'var(--success)'};">₹${pending}</span></div></div><h4 style="margin:15px 0 10px; color:var(--primary);">Update Fee</h4><div class="card"><label class="form-label">Total Fee (₹)</label><input type="number" id="fee-total" value="${u.feeTotal || 0}"><label class="form-label">Paid Fee (₹)</label><input type="number" id="fee-paid" value="${u.feePaid || 0}"><button class="btn" onclick="updateUserFee('${escapeHtml(uid)}')">Save Fee</button></div><h4 style="margin:15px 0 10px; color:var(--primary);">Send Notification</h4><div class="card"><label class="form-label">Title</label><input type="text" id="user-notif-title" placeholder="Notification Title"><label class="form-label">Message</label><textarea id="user-notif-msg" placeholder="Message..." style="height:70px;"></textarea><button class="btn" onclick="sendUserNotification('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Send Notification</button>${pending > 0 ? `<button class="btn-warning" style="width:100%; margin-top:10px;" onclick="sendFeeReminder('${escapeHtml(uid)}', '${escapeHtml(u.username)}', ${pending})">Send Fee Reminder (₹${pending} due)</button>` : ''}</div><button class="btn-danger" style="width:100%; margin-top:10px;" onclick="blockUser('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Block User</button>`;
       document.getElementById('user-detail-modal').style.display = 'flex';
       pushNav({});
   };
@@ -1261,7 +1178,7 @@
       if (!t || !m) return alertMsg("Error", "Title & Message required.");
       try {
           await push(ref(db, 'notifications'), { title: t, msg: m, targetClass, ts: Date.now() });
-          alertMsg("Sent", "Notification sent to: " + (targetClass === 'all' ? 'All Classes' : targetClass + ' only'));
+          alertMsg("Sent", "Notification sent!");
           document.getElementById('notif-title').value = '';
           document.getElementById('notif-msg').value = '';
       } catch(e) { errHndl(e); }
@@ -1305,7 +1222,6 @@
   }
   function refreshForClass() { loadBatches(); loadSupabasePDFs(); loadNotes(); loadBanners(); loadToppers(); initCommunity(); }
 
-  // ===== DATA LOADERS =====
   function loadBanners() {
       onValue(ref(db, 'banners'), snap => {
           const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
@@ -1393,7 +1309,6 @@
       else alertMsg('Notice', 'No PDF attached.');
   };
 
-  // ===== IN-APP FILE PREVIEW =====
   window.openInApp = async (url, title) => {
       const modal = document.getElementById('file-preview-modal');
       const content = document.getElementById('file-preview-content');
@@ -1408,36 +1323,15 @@
           const isVideo = /\.(mp4|webm|mov|mkv)(\?|$)/i.test(lower) || lower.includes('video');
           const isPdf = /\.pdf(\?|$)/i.test(lower) || lower.includes('pdf');
 
-          if (isImage) {
-              content.innerHTML = `<img src="${escapeHtml(url)}">`;
-              actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`;
-          } else if (isVideo) {
-              content.innerHTML = `<video src="${escapeHtml(url)}" controls autoplay></video>`;
-              actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`;
-          } else if (isPdf) {
-              modal.classList.remove('show');
-              openPDFViewer(url, title);
-          } else {
-              content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p><p style="font-size:12px; opacity:0.7; margin-top:5px;">Preview not available</p></div>`;
-              actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`;
-          }
-      } catch(e) {
-          content.innerHTML = `<div style="color:white; text-align:center; padding:20px;">Error: ${escapeHtml(e.message)}</div>`;
-      }
+          if (isImage) { content.innerHTML = `<img src="${escapeHtml(url)}">`; actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`; }
+          else if (isVideo) { content.innerHTML = `<video src="${escapeHtml(url)}" controls autoplay></video>`; actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`; }
+          else if (isPdf) { modal.classList.remove('show'); openPDFViewer(url, title); }
+          else { content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p><p style="font-size:12px; opacity:0.7; margin-top:5px;">Preview not available</p></div>`; actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`; }
+      } catch(e) { content.innerHTML = `<div style="color:white; text-align:center; padding:20px;">Error: ${escapeHtml(e.message)}</div>`; }
   };
-  window.closeFilePreview = () => {
-      const modal = document.getElementById('file-preview-modal');
-      modal.classList.remove('show');
-      document.getElementById('file-preview-content').innerHTML = '';
-      document.getElementById('file-preview-actions').innerHTML = '';
-  };
-  window.downloadFile = (url, name) => {
-      const a = document.createElement('a');
-      a.href = url; a.download = name || 'file'; a.target = '_blank';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  };
+  window.closeFilePreview = () => { const modal = document.getElementById('file-preview-modal'); modal.classList.remove('show'); document.getElementById('file-preview-content').innerHTML = ''; document.getElementById('file-preview-actions').innerHTML = ''; };
+  window.downloadFile = (url, name) => { const a = document.createElement('a'); a.href = url; a.download = name || 'file'; a.target = '_blank'; document.body.appendChild(a); a.click(); document.body.removeChild(a); };
 
-  // ===== PDF VIEWER =====
   window.openSupabasePDF = async (url, title) => { openPDFViewer(url, title); };
   async function openPDFViewer(url, title) {
       document.getElementById('pdf-title').textContent = title || 'PDF';
@@ -1507,7 +1401,6 @@
       if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
   };
 
-  // ===== NOTIFICATION SYSTEM =====
   function initNotificationSystem() {
       onValue(ref(db, 'notifications'), snap => {
           allNotifs = [];
@@ -1548,12 +1441,7 @@
               let d = new Date(n.ts).toLocaleDateString() + ' ' + new Date(n.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
               const delBtn = isAdmin ? `<button class="btn-danger" style="margin-top:6px;" onclick="deleteNotification('${n._key}')">🗑 Delete</button>` : '';
               const targetBadge = n.targetClass && n.targetClass !== 'all' ? `<span style="background:var(--primary);color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;margin-left:6px;">${escapeHtml(n.targetClass)}</span>` : '';
-              listUI.innerHTML += `<div style="border-bottom:1px solid var(--border); padding:12px 0;">
-                  <b style="color:var(--text-color); font-size:15px;">${escapeHtml(n.title)}${targetBadge}</b>
-                  <p style="font-size:13px; color:var(--text-muted); margin:5px 0;">${escapeHtml(n.msg)}</p>
-                  <small style="font-size:11px; color:var(--primary);">${d}</small>
-                  <div>${delBtn}</div>
-              </div>`;
+              listUI.innerHTML += `<div style="border-bottom:1px solid var(--border); padding:12px 0;"><b style="color:var(--text-color); font-size:15px;">${escapeHtml(n.title)}${targetBadge}</b><p style="font-size:13px; color:var(--text-muted); margin:5px 0;">${escapeHtml(n.msg)}</p><small style="font-size:11px; color:var(--primary);">${d}</small><div>${delBtn}</div></div>`;
           });
       }
       document.getElementById('admin-notif-form').style.display = isAdmin ? 'block' : 'none';
@@ -1563,7 +1451,6 @@
       if (allNotifs.length > 0) localStorage.setItem('lastSeenNotif', String(allNotifs[0].ts));
   };
 
-  // ===== COMMUNITY =====
   window.onSearchPeer = () => {
       const q = document.getElementById('search-peer').value.toLowerCase().trim();
       const sDiv = document.getElementById('ui-suggestions');
@@ -1580,11 +1467,7 @@
           if (found.length === 0) sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Koi user nahi mila.</p>';
           else {
               found.slice(0, 10).forEach(u => {
-                  sDiv.innerHTML += `<div class="suggestion-row">
-                      <div class="avatar-circle" style="width:40px; height:40px; font-size:16px; margin-right:12px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
-                      <div class="s-info"><b>${escapeHtml(u.name)}</b><small>@${escapeHtml(u.username)} · ${escapeHtml(u.class || '-')}</small></div>
-                      <button class="suggestion-btn" onclick="startChatWith('${escapeHtml(u.username)}')">Chat</button>
-                  </div>`;
+                  sDiv.innerHTML += `<div class="suggestion-row"><div class="avatar-circle" style="width:40px; height:40px; font-size:16px; margin-right:12px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><div class="s-info"><b>${escapeHtml(u.name)}</b><small>@${escapeHtml(u.username)} · ${escapeHtml(u.class || '-')}</small></div><button class="suggestion-btn" onclick="startChatWith('${escapeHtml(u.username)}')">Chat</button></div>`;
               });
           }
       }, { onlyOnce: true });
@@ -1599,11 +1482,7 @@
               let p = c.val();
               const unread = getUnreadCount(c.key);
               const unreadBadge = unread > 0 ? `<span class="chat-unread-badge">${unread}</span>` : '';
-              pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(p.room)}', '${escapeHtml(c.key)}')">
-                  <div class="avatar-circle">${escapeHtml(c.key[0].toUpperCase())}</div>
-                  <div style="flex:1;"><b>@${escapeHtml(c.key)}</b></div>
-                  ${unreadBadge}
-              </div>`;
+              pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(p.room)}', '${escapeHtml(c.key)}')"><div class="avatar-circle">${escapeHtml(c.key[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(c.key)}</b></div>${unreadBadge}</div>`;
           });
           if (count === 0) pDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No active chats.</p>';
       });
@@ -1618,7 +1497,6 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== CHAT =====
   window.openChat = (roomId, peerName) => {
       activeRoom = roomId; activePeer = peerName;
       document.getElementById('chat-peer-name').innerText = "@" + peerName;
@@ -1708,9 +1586,8 @@
 
           let ticksHtml = '';
           if (isMe) {
-              if (m._uploading) {
-                  ticksHtml = `<span class="tick sending">sending…</span>`;
-              } else {
+              if (m._uploading) ticksHtml = `<span class="tick sending">sending…</span>`;
+              else {
                   const readBy = m._readBy || [];
                   const peerRead = readBy.some(u => u !== uData.username);
                   const deliveredTo = m._deliveredTo || [];
@@ -1724,31 +1601,18 @@
 
           let uploadHtml = '';
           if (m._uploading) {
-              uploadHtml = `<div class="upload-progress">
-                  <div>Uploading ${m._uploadPct || 0}%</div>
-                  <div class="up-bar"><div class="up-fill" style="width:${m._uploadPct || 0}%"></div></div>
-              </div>`;
+              uploadHtml = `<div class="upload-progress"><div>Uploading ${m._uploadPct || 0}%</div><div class="up-bar"><div class="up-fill" style="width:${m._uploadPct || 0}%"></div></div></div>`;
           }
 
-          flow.innerHTML += `<div class="msg-wrap ${isMe?'sent-wrap':'recv-wrap'}">
-              ${classTag}
-              <div class="bubble ${highlight}" data-key="${escapeHtml(m._key || '')}" data-temp-id="${escapeHtml(m._tempId || '')}" data-ts="${m.ts || 0}" data-from="${escapeHtml(m.from || '')}" data-data="${escapeHtml((m.data || '').slice(0,200))}" data-type="${m.type||'text'}">
-                  ${quoted}${content}${uploadHtml}${editedFlag}
-                  <div class="msg-meta">${ts}${ticksHtml}</div>
-              </div>
-          </div>`;
+          flow.innerHTML += `<div class="msg-wrap ${isMe?'sent-wrap':'recv-wrap'}">${classTag}<div class="bubble ${highlight}" data-key="${escapeHtml(m._key || '')}" data-temp-id="${escapeHtml(m._tempId || '')}" data-ts="${m.ts || 0}" data-from="${escapeHtml(m.from || '')}" data-data="${escapeHtml((m.data || '').slice(0,200))}" data-type="${m.type||'text'}">${quoted}${content}${uploadHtml}${editedFlag}<div class="msg-meta">${ts}${ticksHtml}</div></div></div>`;
       });
       flow.scrollTop = flow.scrollHeight;
       if (!fromCache) {
           const roomMsgs = getCachedMsgs(activeRoom);
-          if (roomMsgs) {
-              roomMsgs.forEach(m => delete m._isNew);
-              saveCachedMsgs(activeRoom, roomMsgs);
-          }
+          if (roomMsgs) { roomMsgs.forEach(m => delete m._isNew); saveCachedMsgs(activeRoom, roomMsgs); }
       }
   }
 
-  // ===== LONG PRESS + SWIPE =====
   let longPressTimer = null;
   let swipeData = null;
 
@@ -1785,9 +1649,7 @@
       if (swipeData) {
           const dx = (e.changedTouches[0].clientX - swipeData.x);
           swipeData.bubble.style.transform = '';
-          if (dx > 60 && swipeData.key) {
-              startReply(swipeData.bubble.dataset.from, swipeData.bubble.dataset.data);
-          }
+          if (dx > 60 && swipeData.key) startReply(swipeData.bubble.dataset.from, swipeData.bubble.dataset.data);
           swipeData = null;
       }
   }, { passive: true });
@@ -1807,23 +1669,16 @@
       if (Date.now() - msgEditTarget.ts > 20 * 60 * 1000) { closeMsgActionMenu(); return; }
       const newText = prompt("Edit message:", "");
       if (!newText || !newText.trim()) { closeMsgActionMenu(); return; }
-      try {
-          await update(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`), { data: newText.trim(), edited: true, editedAt: Date.now() });
-          closeMsgActionMenu();
-      } catch(e) { errHndl(e); }
+      try { await update(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`), { data: newText.trim(), edited: true, editedAt: Date.now() }); closeMsgActionMenu(); } catch(e) { errHndl(e); }
   };
 
   window.doDeleteMessage = async () => {
       if (!msgEditTarget) return;
       if (Date.now() - msgEditTarget.ts > 20 * 60 * 1000) { closeMsgActionMenu(); return; }
       if (!confirm("Delete this message?")) { closeMsgActionMenu(); return; }
-      try {
-          await remove(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`));
-          closeMsgActionMenu();
-      } catch(e) { errHndl(e); }
+      try { await remove(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`)); closeMsgActionMenu(); } catch(e) { errHndl(e); }
   };
 
-  // ===== SEND TEXT =====
   window.sendChatMsg = async () => {
       const ta = document.getElementById('chat-input');
       const text = ta.value.trim();
@@ -1841,9 +1696,7 @@
       const flow = document.getElementById('chat-msgs');
       renderMessages(flow, cached, true);
 
-      ta.value = '';
-      ta.style.height = 'auto';
-      cancelReply();
+      ta.value = ''; ta.style.height = 'auto'; cancelReply();
 
       try {
           const refPush = push(ref(db, `messages/${roomId}`));
@@ -1855,16 +1708,11 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== SEND FILE =====
   window.sendChatFile = async () => {
       const fileEl = document.getElementById('chat-file');
       const file = fileEl.files[0];
       if (!file || !activeRoom) return;
-      if (file.size > MAX_FILE_BYTES) {
-          alertMsg("File Too Large", `Send less than ${MAX_FILE_MB} MB file.`);
-          fileEl.value = '';
-          return;
-      }
+      if (file.size > MAX_FILE_BYTES) { alertMsg("File Too Large", `Send less than ${MAX_FILE_MB} MB file.`); fileEl.value = ''; return; }
       const roomId = activeRoom;
       const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
       const ts = Date.now();
@@ -1873,10 +1721,7 @@
       fileEl.value = '';
 
       const roomMsgs = getCachedMsgs(roomId) || [];
-      const optimistic = {
-          from: uData.username, data: '', type: 'file', fileName, ts,
-          _tempId: tempId, _key: tempId, _uploading: true, _uploadPct: 0, _senderClass: senderClass
-      };
+      const optimistic = { from: uData.username, data: '', type: 'file', fileName, ts, _tempId: tempId, _key: tempId, _uploading: true, _uploadPct: 0, _senderClass: senderClass };
       roomMsgs.push(optimistic);
       saveCachedMsgs(roomId, roomMsgs);
       const flow = document.getElementById('chat-msgs');
@@ -1908,7 +1753,6 @@
       }
   };
 
-  // ===== BACKGROUND LISTENER =====
   function listenAllChats() {
       if (!uData) return;
       chatPeerUnsubs.forEach(u => { try { u(); } catch(_){} });
@@ -1935,10 +1779,7 @@
                       }
                   });
                   saveCachedMsgs(room, msgs);
-                  if (newCount > 0) {
-                      const prev = getUnreadCount(peer);
-                      setUnreadCount(peer, prev + newCount);
-                  }
+                  if (newCount > 0) { const prev = getUnreadCount(peer); setUnreadCount(peer, prev + newCount); }
                   msgs.forEach(m => {
                       if (m.from !== uData.username) {
                           const delivered = m._deliveredTo || [];
