@@ -1,4 +1,4 @@
-const CACHE = 'eduapp-pro-v1';
+const CACHE = 'alpha-v2';
 const ASSETS = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -13,7 +13,6 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // Skip Firebase, Supabase, Cloudinary APIs (don't cache)
   if (url.origin.includes('firebase') || url.origin.includes('supabase') || url.origin.includes('cloudinary') || url.origin.includes('gstatic')) return;
   e.respondWith(
     caches.match(request).then(cached => {
@@ -25,6 +24,19 @@ self.addEventListener('fetch', (e) => {
         return res;
       }).catch(() => cached);
       return cached || fetchPromise;
+    })
+  );
+});
+
+// Notification click — focus app
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url && 'focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('/');
     })
   );
 });
