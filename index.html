@@ -579,6 +579,8 @@
           errMsg = "Ye email pehle se registered hai. Login karo ya password reset karo.";
       } else if (e.code === 'auth/operation-not-allowed') {
           errMsg = "Email/Password login disabled hai. Firebase Console me enable karo.";
+      } else if (e.code === 'auth/quota-exceeded' || e.code === 'auth/too-many-requests') {
+          errMsg = "Bahut zyada attempts. 5-10 minute wait karo, phir try karo.";
       } else if (errMsg.includes("PERMISSION_DENIED")) {
           errMsg = "Permission Denied: Firebase Database Rules update karo.";
       }
@@ -814,7 +816,7 @@
       });
   }
 
-  // ===== AUTH (CRASH-PROOF) =====
+  // ===== AUTH =====
   onAuthStateChanged(auth, async (user) => {
       document.getElementById('splash-screen').style.display = 'none';
       try {
@@ -864,8 +866,10 @@
       } catch(er) { errHndl(er); }
   };
 
+  // ===== PROFILE SAVE (WITH DEBUG ALERTS) =====
   window.saveProfile = async () => {
       try {
+          alertMsg("Debug", "Step 1: Save started");
           const n = document.getElementById('set-name').value.trim();
           const u = document.getElementById('set-user').value.toLowerCase().trim();
           const c = document.getElementById('set-class').value;
@@ -873,22 +877,29 @@
           const m = document.getElementById('set-medium').value;
 
           if(!n || !u || !c || !s || !m) return alertMsg("Error", "Fill all details.");
+          alertMsg("Debug", "Step 2: Fields = " + n + " | " + u + " | " + c + " | " + s + " | " + m);
+
           if(!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Username: 3-20 chars (a-z, 0-9, _ only — capital letters allowed nahi).");
 
-          if (!auth.currentUser) return alertMsg("Error", "Session expired. Please login again.");
-
+          if (!auth.currentUser) return alertMsg("Error", "No current user! Login again.");
           const uid = auth.currentUser.uid;
+          alertMsg("Debug", "Step 3: UID = " + uid);
+
           const snap = await get(ref(db, 'usernames/' + u));
           if(snap.exists() && snap.val() !== uid) return alertMsg("Error", "Username already taken!");
 
           const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid, feeTotal: 0, feePaid: 0 };
+          alertMsg("Debug", "Step 4: Saving users/" + uid);
           await set(ref(db, 'users/' + uid), obj);
+          alertMsg("Debug", "Step 5: Users saved! Saving username...");
           await set(ref(db, 'usernames/' + u), uid);
+          alertMsg("Debug", "Step 6: Username saved! Calling initApp...");
+
           uData = obj;
           initApp(obj);
       } catch(err) {
           console.error("saveProfile error:", err);
-          alertMsg("Error", err.message || "Profile save failed");
+          alertMsg("Error", "Code: " + (err.code || 'N/A') + "\nMsg: " + (err.message || 'Unknown'));
       }
   };
 
