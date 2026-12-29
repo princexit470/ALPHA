@@ -114,26 +114,31 @@
         .msg-wrap { display: flex; flex-direction: column; width: 100%; position: relative; }
         .sent-wrap { align-items: flex-end; }
         .recv-wrap { align-items: flex-start; }
-        .bubble { width: fit-content; max-width: 75%; padding: 10px 15px; border-radius: 16px; font-size: 15px; word-wrap: break-word; white-space: pre-wrap; line-height: 1.4; position: relative; transition: transform 0.2s; }
+        .bubble { width: fit-content; max-width: 75%; padding: 8px 12px; border-radius: 16px; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; line-height: 1.4; position: relative; transition: transform 0.2s; }
         .bubble.new-msg { animation: msgHighlight 2s ease-out; }
         @keyframes msgHighlight { 0% { background: var(--highlight); } 100% { background: inherit; } }
-        .bubble img, .bubble video { width: 100%; max-width: 250px; border-radius: 10px; margin-top: 5px; cursor: pointer; }
+        .bubble img, .bubble video { width: 100%; max-width: 220px; border-radius: 10px; margin-top: 5px; cursor: pointer; }
         .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
         .recv-wrap .bubble { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
-        .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; position: relative; }
+        .chat-input-bar { background: var(--card-bg); padding: 8px 12px; display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--border); flex-shrink: 0; position: relative; }
         .chat-input-bar input, .chat-input-bar textarea { background: var(--input-bg); color: var(--text-color); margin: 0; }
 
-        /* Auto-expand textarea for multi-line */
+        /* Chhota message box */
         #chat-input {
             resize: none;
-            min-height: 44px;
-            max-height: 120px;
+            min-height: 38px;
+            max-height: 80px;
             overflow-y: auto;
-            padding: 12px 14px;
-            border-radius: 20px;
-            line-height: 1.4;
+            padding: 9px 12px;
+            border-radius: 18px;
+            line-height: 1.35;
+            font-size: 14px;
             flex: 1;
         }
+
+        /* Sender class badge */
+        .sender-class-tag { font-size: 10px; opacity: 0.75; margin-bottom: 3px; font-weight: 600; }
+        .recv-wrap .sender-class-tag { color: var(--primary); }
 
         #reply-preview { display: none; padding: 8px 15px; background: var(--card-bg); border-top: 1px solid var(--border); align-items: center; gap: 10px; }
         #reply-preview.show { display: flex; }
@@ -145,20 +150,19 @@
         .quoted-reply { border-left: 3px solid rgba(255,255,255,0.5); padding: 4px 8px; margin-bottom: 6px; font-size: 12px; opacity: 0.85; border-radius: 4px; background: rgba(0,0,0,0.1); }
         .recv-wrap .quoted-reply { border-left-color: var(--primary); background: rgba(78,84,200,0.08); }
 
-        /* Ticks */
+        /* Ticks & sending status */
         .msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 9px; opacity: 0.85; margin-top: 4px; }
         .tick { font-size: 11px; margin-left: 3px; }
+        .tick.sending { color: rgba(255,255,255,0.6); font-size: 10px; }
         .tick.sent { color: rgba(255,255,255,0.7); }
         .tick.delivered { color: rgba(255,255,255,0.85); }
         .tick.read { color: #4fc3f7; }
         .recv-wrap .tick { color: var(--text-muted); }
 
-        /* Upload progress inside bubble */
         .upload-progress { margin-top: 6px; font-size: 12px; opacity: 0.9; }
         .upload-progress .up-bar { height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; overflow: hidden; margin-top: 4px; }
         .upload-progress .up-fill { height: 100%; background: #fff; transition: width 0.3s; }
 
-        /* Chat header notification toggle */
         #chat-notif-toggle { font-size: 20px; cursor: pointer; color: var(--primary); padding: 0 8px; }
         #chat-notif-toggle.off { color: var(--text-muted); opacity: 0.5; }
 
@@ -173,10 +177,12 @@
         .admin-edit-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
         .admin-edit-btn { background: var(--primary); color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
 
+        /* Class switcher — admin-only clickable */
         .class-switcher { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px 0; scrollbar-width: none; flex-shrink: 0; }
         .class-switcher::-webkit-scrollbar { display: none; }
         .class-chip { flex: 0 0 auto; padding: 8px 16px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--border); color: var(--text-color); font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s; }
         .class-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .class-chip.locked { opacity: 0.55; cursor: not-allowed; }
 
         .suggestion-row { display: flex; align-items: center; padding: 12px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; color: var(--text-color); }
         .suggestion-row .s-info { flex: 1; min-width: 0; }
@@ -284,10 +290,15 @@
         </header>
         <div style="flex:1; overflow-y:auto; padding:15px; color:var(--text-color);" id="notif-list-ui"></div>
         <div id="admin-notif-form" style="padding:15px; border-top:1px solid var(--border); display:none;">
-            <h4 style="margin-bottom:8px; color:var(--primary);">Send Global Notification</h4>
+            <h4 style="margin-bottom:8px; color:var(--primary);">Send Notification</h4>
+            <label class="form-label">Send To</label>
+            <select id="notif-target-class">
+                <option value="all">All Classes (Global)</option>
+                <option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option>
+            </select>
             <input type="text" id="notif-title" placeholder="Title">
             <textarea id="notif-msg" placeholder="Message..." style="height:70px;"></textarea>
-            <button class="btn" onclick="sendAdminNotification()">Send to All</button>
+            <button class="btn" onclick="sendAdminNotification()">Send</button>
         </div>
     </div>
 
@@ -479,7 +490,7 @@
             <div class="chat-input-bar">
                 <label style="cursor:pointer; color:var(--primary); font-size:24px; padding:0 5px;"><input type="file" id="chat-file" style="display:none;" onchange="sendChatFile()"><i class="fa-solid fa-paperclip"></i></label>
                 <textarea id="chat-input" placeholder="Type message..." rows="1"></textarea>
-                <button class="btn" style="margin:0; width:48px; height:48px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items: center; justify-content:center; font-size:18px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
+                <button class="btn" style="margin:0; width:42px; height:42px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items: center; justify-content:center; font-size:16px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
@@ -548,7 +559,7 @@
   let uploadQueue = [];
   let uploadSeq = 0;
   let chatPeerUnsubs = [];
-  let optimisticMsgs = {}; // roomId -> array of temp messages
+  let optimisticMsgs = {};
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -622,7 +633,6 @@
       else badge.style.display = 'none';
   }
 
-  // Chat notification toggle (per peer)
   function isChatNotifOn(peer) {
       try {
           const v = localStorage.getItem(CHAT_NOTIF_KEY + uData?.username + '_' + peer);
@@ -698,7 +708,6 @@
       } catch(e) {}
   }
   function showNotification(title, body, peer) {
-      // If chat notif off for this peer, skip
       if (peer && !isChatNotifOn(peer)) return;
       const popup = document.getElementById('notif-popup');
       document.getElementById('notif-popup-title').innerText = title;
@@ -837,7 +846,7 @@
   // ===== INIT APP =====
   function initApp(data) {
       uData = data;
-      currentClass = data.class || '9th';
+      currentClass = isAdmin ? '9th' : (data.class || '9th');
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('main-app').style.display = 'flex';
       document.getElementById('splash-screen').style.display = 'none';
@@ -856,21 +865,21 @@
       setupTextareaAutoResize();
   }
 
-  // Textarea auto-resize
   function setupTextareaAutoResize() {
       const ta = document.getElementById('chat-input');
       if (!ta) return;
       const resize = () => {
           ta.style.height = 'auto';
-          ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+          ta.style.height = Math.min(ta.scrollHeight, 80) + 'px';
       };
       ta.addEventListener('input', resize);
       ta.addEventListener('keydown', (e) => {
+          // Enter = new line (Shift+Enter bhi newline) — send button se send karo
+          // Actually: Enter sends, Shift+Enter newline (standard chat UX)
           if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               sendChatMsg();
           }
-          // Allow Shift+Enter for newline
       });
       resize();
   }
@@ -893,6 +902,7 @@
       const titles = { banner: 'Add Banner', topper: 'Add Topper', batch: 'Add Live Class', note: 'Add Note', pdf: 'Add PDF' };
       titleEl.innerText = titles[type] || 'Add';
       let formHtml = '';
+      const classOptions = `<option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option>`;
       if (type === 'banner') {
           formHtml = `
               <label class="form-label">Banner Title</label>
@@ -904,6 +914,8 @@
               <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
               <label class="form-label">Image URL</label>
               <input type="text" id="f-banner-url" placeholder="https://...">
+              <label class="form-label">Target Class (only this class will see)</label>
+              <select id="f-banner-class"><option value="all">All Classes</option>${classOptions}</select>
               <button class="btn" onclick="submitAdminForm('banner')">Add Banner</button>`;
       } else if (type === 'topper') {
           formHtml = `
@@ -916,6 +928,8 @@
               <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
               <label class="form-label">Photo URL</label>
               <input type="text" id="f-top-url" placeholder="https://...">
+              <label class="form-label">Target Class</label>
+              <select id="f-top-class"><option value="all">All Classes</option>${classOptions}</select>
               <button class="btn" onclick="submitAdminForm('topper')">Add Topper</button>`;
       } else if (type === 'batch') {
           formHtml = `
@@ -926,7 +940,7 @@
               <label class="form-label">Live Class Link</label>
               <input type="text" id="f-batch-link" placeholder="https://zoom.us/...">
               <label class="form-label">Class</label>
-              <select id="f-batch-class"><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
+              <select id="f-batch-class">${classOptions}</select>
               <button class="btn" onclick="submitAdminForm('batch')">Add Live Class</button>`;
       } else if (type === 'note') {
           formHtml = `
@@ -939,6 +953,8 @@
               <center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center>
               <label class="form-label">PDF URL</label>
               <input type="text" id="f-note-url" placeholder="https://...">
+              <label class="form-label">Class</label>
+              <select id="f-note-class">${classOptions}</select>
               <button class="btn" onclick="submitAdminForm('note')">Add Note</button>`;
       } else if (type === 'pdf') {
           formHtml = `
@@ -952,7 +968,7 @@
               <label class="form-label">PDF URL</label>
               <input type="text" id="f-pdf-url" placeholder="https://...">
               <label class="form-label">Class</label>
-              <select id="f-pdf-class"><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
+              <select id="f-pdf-class">${classOptions}</select>
               <button class="btn" onclick="submitAdminForm('pdf')">Add PDF</button>`;
       }
       bodyEl.innerHTML = formHtml;
@@ -1017,37 +1033,39 @@
               const sub = document.getElementById('f-banner-sub').value.trim();
               const fileEl = document.getElementById('f-banner-file');
               const urlEl = document.getElementById('f-banner-url');
+              const targetClass = document.getElementById('f-banner-class').value;
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
+              const meta = { title, sub, class: targetClass };
               if (fileEl.files.length > 0) {
-                  const f = fileEl.files[0];
-                  closeAdminForm();
+                  const f = fileEl.files[0]; closeAdminForm();
                   alertMsg("Upload Started", "Background me upload ho raha hai.");
-                  startBackgroundUpload(f, 'Banner', { title, sub }, async (uploadedUrl) => {
-                      await push(ref(db, 'banners'), { title, sub, url: uploadedUrl, ts: Date.now() });
+                  startBackgroundUpload(f, 'Banner', meta, async (uploadedUrl) => {
+                      await push(ref(db, 'banners'), { ...meta, url: uploadedUrl, ts: Date.now() });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
-              await push(ref(db, 'banners'), { title, sub, url, ts: Date.now() });
+              await push(ref(db, 'banners'), { ...meta, url, ts: Date.now() });
           } else if (type === 'topper') {
               const name = document.getElementById('f-top-name').value.trim();
               const score = document.getElementById('f-top-score').value.trim();
               const fileEl = document.getElementById('f-top-file');
               const urlEl = document.getElementById('f-top-url');
+              const targetClass = document.getElementById('f-top-class').value;
               let url = urlEl.value.trim();
               if (!name) return alertMsg("Error", "Name required.");
+              const meta = { name, score, class: targetClass };
               if (fileEl.files.length > 0) {
-                  const f = fileEl.files[0];
-                  closeAdminForm();
+                  const f = fileEl.files[0]; closeAdminForm();
                   alertMsg("Upload Started", "Background me upload ho raha hai.");
-                  startBackgroundUpload(f, 'Topper', { name, score }, async (uploadedUrl) => {
-                      await push(ref(db, 'toppers'), { name, score, url: uploadedUrl, ts: Date.now() });
+                  startBackgroundUpload(f, 'Topper', meta, async (uploadedUrl) => {
+                      await push(ref(db, 'toppers'), { ...meta, url: uploadedUrl, ts: Date.now() });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "Photo or URL required.");
-              await push(ref(db, 'toppers'), { name, score, url, ts: Date.now() });
+              await push(ref(db, 'toppers'), { ...meta, url, ts: Date.now() });
           } else if (type === 'batch') {
               const time = document.getElementById('f-batch-time').value.trim();
               const sub = document.getElementById('f-batch-sub').value.trim();
@@ -1060,19 +1078,20 @@
               const sub = document.getElementById('f-note-sub').value;
               const fileEl = document.getElementById('f-note-file');
               const urlEl = document.getElementById('f-note-url');
+              const cls = document.getElementById('f-note-class').value;
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
+              const meta = { title, sub, class: cls };
               if (fileEl.files.length > 0) {
-                  const f = fileEl.files[0];
-                  closeAdminForm();
+                  const f = fileEl.files[0]; closeAdminForm();
                   alertMsg("Upload Started", "Background me upload ho raha hai.");
-                  startBackgroundUpload(f, 'Note', { title, sub }, async (uploadedUrl) => {
-                      await push(ref(db, 'notes'), { title, sub, url: uploadedUrl, ts: Date.now() });
+                  startBackgroundUpload(f, 'Note', meta, async (uploadedUrl) => {
+                      await push(ref(db, 'notes'), { ...meta, url: uploadedUrl, ts: Date.now() });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
-              await push(ref(db, 'notes'), { title, sub, url, ts: Date.now() });
+              await push(ref(db, 'notes'), { ...meta, url, ts: Date.now() });
           } else if (type === 'pdf') {
               const title = document.getElementById('f-pdf-title').value.trim();
               const folder = document.getElementById('f-pdf-folder').value.trim() || 'General';
@@ -1081,17 +1100,17 @@
               const cls = document.getElementById('f-pdf-class').value;
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
+              const meta = { title, folder, class: cls };
               if (fileEl.files.length > 0) {
-                  const f = fileEl.files[0];
-                  closeAdminForm();
+                  const f = fileEl.files[0]; closeAdminForm();
                   alertMsg("Upload Started", "Background me upload ho raha hai.");
-                  startBackgroundUpload(f, 'PDF', { title, folder, cls }, async (uploadedUrl) => {
-                      await push(ref(db, 'supabase_pdfs'), { title, folder, url: uploadedUrl, class: cls, ts: Date.now(), uploadedBy: auth.currentUser.email });
+                  startBackgroundUpload(f, 'PDF', meta, async (uploadedUrl) => {
+                      await push(ref(db, 'supabase_pdfs'), { ...meta, url: uploadedUrl, ts: Date.now(), uploadedBy: auth.currentUser.email });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
-              await push(ref(db, 'supabase_pdfs'), { title, folder, url, class: cls, ts: Date.now(), uploadedBy: auth.currentUser.email });
+              await push(ref(db, 'supabase_pdfs'), { ...meta, url, ts: Date.now(), uploadedBy: auth.currentUser.email });
           }
           closeAdminForm();
           alertMsg("Success", "Added successfully!");
@@ -1210,13 +1229,15 @@
       try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Blocked", "@" + username + " blocked."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
   };
 
+  // ===== ADMIN NOTIFICATION (CLASS-SPECIFIC) =====
   window.sendAdminNotification = async () => {
+      const targetClass = document.getElementById('notif-target-class').value;
       const t = document.getElementById('notif-title').value.trim();
       const m = document.getElementById('notif-msg').value.trim();
       if (!t || !m) return alertMsg("Error", "Title & Message required.");
       try {
-          await push(ref(db, 'notifications'), { title: t, msg: m, ts: Date.now() });
-          alertMsg("Sent", "Global notification sent!");
+          await push(ref(db, 'notifications'), { title: t, msg: m, targetClass, ts: Date.now() });
+          alertMsg("Sent", "Notification sent to: " + (targetClass === 'all' ? 'All Classes' : targetClass + ' only'));
           document.getElementById('notif-title').value = '';
           document.getElementById('notif-msg').value = '';
       } catch(e) { errHndl(e); }
@@ -1240,30 +1261,42 @@
       document.getElementById('prof-medium').innerText = uData.medium;
   }
 
+  // ===== CLASS SWITCHER (ADMIN ONLY CLICKABLE) =====
   const CLASSES = ['9th', '10th', '11th', '12th', 'Dropper'];
   function renderClassSwitcher() {
       const el = document.getElementById('ui-class-switcher'); el.innerHTML = '';
       CLASSES.forEach(cls => {
           const chip = document.createElement('div');
-          chip.className = 'class-chip' + (cls === currentClass ? ' active' : '');
-          chip.textContent = cls;
-          chip.onclick = () => { currentClass = cls; renderClassSwitcher(); refreshForClass(); };
+          if (isAdmin) {
+              chip.className = 'class-chip' + (cls === currentClass ? ' active' : '');
+              chip.textContent = cls;
+              chip.onclick = () => { currentClass = cls; renderClassSwitcher(); refreshForClass(); };
+          } else {
+              // Non-admin: only their class is active, others locked (non-clickable)
+              const isOwn = cls === currentClass;
+              chip.className = 'class-chip' + (isOwn ? ' active' : ' locked');
+              chip.textContent = cls + (isOwn ? ' ✓' : '');
+              chip.style.cursor = 'default';
+          }
           el.appendChild(chip);
       });
   }
-  function refreshForClass() { loadBatches(); loadSupabasePDFs(); loadNotes(); initCommunity(); }
+  function refreshForClass() { loadBatches(); loadSupabasePDFs(); loadNotes(); loadBanners(); loadToppers(); initCommunity(); }
 
-  // ===== DATA LOADERS =====
+  // ===== DATA LOADERS (CLASS-FILTERED) =====
   function loadBanners() {
       onValue(ref(db, 'banners'), snap => {
           const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
           snap.forEach(c => {
               let b = c.val();
+              // Filter: if class field set and not 'all' and doesn't match currentClass → skip
+              if (b.class && b.class !== 'all' && b.class !== currentClass) return;
               const delBtn = isAdmin ? `<button class="banner-del-btn" onclick="event.stopPropagation(); deleteItem('banners/${c.key}')">🗑</button>` : '';
               sl.innerHTML += `<div class="slide" style="background-image:url('${escapeHtml(b.url)}')">${delBtn}<h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.sub)}</p></div>`;
           });
+          if(sl.innerHTML === '') sl.innerHTML = `<div class="slide active" style="background:var(--primary);"><h2>Welcome to Alpha</h2></div>`;
           if(sl.innerHTML !== '') {
-              sl.firstChild.classList.add('active');
+              if(sl.firstChild) sl.firstChild.classList.add('active');
               if (bannerInterval) clearInterval(bannerInterval);
               bannerInterval = setInterval(() => {
                   let act = sl.querySelector('.active');
@@ -1278,9 +1311,11 @@
           const d = document.getElementById('ui-toppers'); d.innerHTML = '';
           snap.forEach(c => {
               let t = c.val();
+              if (t.class && t.class !== 'all' && t.class !== currentClass) return;
               const delBtn = isAdmin ? `<button class="topper-del-btn" onclick="event.stopPropagation(); deleteItem('toppers/${c.key}')">✕</button>` : '';
               d.innerHTML += `<div class="topper-box">${delBtn}<img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`;
           });
+          if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No toppers for this class.</p>';
       });
   }
   function loadBatches() {
@@ -1297,7 +1332,7 @@
           if (first) {
               const delBtn = isAdmin ? `<button class="del-mini" style="margin-top:8px;" onclick="deleteItem('batches/${firstKey}')">Delete</button>` : '';
               document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${escapeHtml(first.sub)}</b><p style="color:var(--text-muted); font-size:12px; margin-top:5px;">${escapeHtml(first.time)}</p><button class="btn" style="padding:10px;" onclick="joinBatch('${escapeHtml(first.link||'')}')">Join Class</button>${delBtn}</div>`;
-          } else document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled.</p>';
+          } else document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled for this class.</p>';
       });
   }
   function loadNotes() {
@@ -1309,7 +1344,7 @@
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${c.key}')">Del</button>` : '';
               d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div>${delBtn}<i class="fa-solid fa-download" style="color:var(--primary); font-size:24px; margin-left:8px;"></i></div>`;
           });
-          if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted);">No notes yet.</p>';
+          if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted);">No notes for this class yet.</p>';
       });
   }
   function loadSupabasePDFs() {
@@ -1324,7 +1359,7 @@
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('supabase_pdfs/${c.key}')">Del</button>` : '';
               d.innerHTML += `<div class="pdf-item" onclick="openSupabasePDF('${escapeHtml(p.url)}', '${escapeHtml(title)}')"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}</div></div>${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
           });
-          if (count === 0) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px; padding:10px;">No PDFs yet.</p>';
+          if (count === 0) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px; padding:10px;">No PDFs for this class yet.</p>';
       });
   }
 
@@ -1451,11 +1486,16 @@
       if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
   };
 
-  // ===== NOTIFICATION SYSTEM =====
+  // ===== NOTIFICATION SYSTEM (CLASS-FILTERED) =====
   function initNotificationSystem() {
       onValue(ref(db, 'notifications'), snap => {
           allNotifs = [];
-          snap.forEach(c => { const val = c.val(); val._key = c.key; allNotifs.push(val); });
+          snap.forEach(c => {
+              const val = c.val(); val._key = c.key;
+              // Filter: skip if targetClass set and doesn't match user's class (and not 'all')
+              if (val.targetClass && val.targetClass !== 'all' && val.targetClass !== currentClass) return;
+              allNotifs.push(val);
+          });
           allNotifs.reverse();
           let lastSeen = Number(localStorage.getItem('lastSeenNotif') || 0);
           let hasNew = allNotifs.length > 0 && Number(allNotifs[0].ts) > lastSeen;
@@ -1487,8 +1527,9 @@
           allNotifs.forEach((n) => {
               let d = new Date(n.ts).toLocaleDateString() + ' ' + new Date(n.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
               const delBtn = isAdmin ? `<button class="btn-danger" style="margin-top:6px;" onclick="deleteNotification('${n._key}')">🗑 Delete</button>` : '';
+              const targetBadge = n.targetClass && n.targetClass !== 'all' ? `<span style="background:var(--primary);color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;margin-left:6px;">${escapeHtml(n.targetClass)}</span>` : '';
               listUI.innerHTML += `<div style="border-bottom:1px solid var(--border); padding:12px 0;">
-                  <b style="color:var(--text-color); font-size:15px;">${escapeHtml(n.title)}</b>
+                  <b style="color:var(--text-color); font-size:15px;">${escapeHtml(n.title)}${targetBadge}</b>
                   <p style="font-size:13px; color:var(--text-muted); margin:5px 0;">${escapeHtml(n.msg)}</p>
                   <small style="font-size:11px; color:var(--primary);">${d}</small>
                   <div>${delBtn}</div>
@@ -1557,7 +1598,7 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== CHAT (LOCAL-FIRST + REALTIME + TICKS + OPTIMISTIC) =====
+  // ===== CHAT =====
   window.openChat = (roomId, peerName) => {
       activeRoom = roomId; activePeer = peerName;
       document.getElementById('chat-peer-name').innerText = "@" + peerName;
@@ -1584,17 +1625,16 @@
           msgs.forEach(m => {
               if (!cachedKeys.has(m._key) && m.from !== uData.username) m._isNew = true;
           });
-          // Merge optimistic (pending uploads) that aren't in server yet
           const serverIds = new Set(msgs.map(m => m._tempId).filter(Boolean));
           const optimistic = (optimisticMsgs[roomId] || []).filter(o => !serverIds.has(o._tempId) && !msgs.some(m => m._tempId === o._tempId));
           const allMsgs = [...msgs, ...optimistic].sort((a, b) => (a.ts || 0) - (b.ts || 0));
           saveCachedMsgs(roomId, allMsgs);
           renderMessages(flow, allMsgs, false);
 
-          // Mark incoming messages as read (if chat is open) — receiver side
+          // Mark read
           if (activeRoom === roomId) {
               msgs.forEach(m => {
-                  if (m.from !== uData.username && !m._readBy?.includes?.(uData.username)) {
+                  if (m.from !== uData.username) {
                       const readBy = m._readBy || [];
                       if (!readBy.includes(uData.username)) {
                           readBy.push(uData.username);
@@ -1613,7 +1653,6 @@
   };
   window.closeChat = () => { closeChatSilent(); if (navStack.length > 0) navStack.pop(); };
 
-  // Render messages with ticks, progress, date separators
   function renderMessages(flow, msgs, fromCache = false) {
       flow.innerHTML = '';
       let lastDate = '';
@@ -1645,21 +1684,24 @@
           const editedFlag = m.edited ? ' <small style="opacity:0.6;">(edited)</small>' : '';
           const highlight = m._isNew ? 'new-msg' : '';
 
-          // Ticks (only sender sees ticks)
+          // Sender class tag
+          const senderClass = m._senderClass || '';
+          const classTag = (!isMe && senderClass) ? `<div class="sender-class-tag">@${escapeHtml(m.from)} · ${escapeHtml(senderClass)}</div>` : '';
+
+          // Ticks
           let ticksHtml = '';
           if (isMe) {
               if (m._uploading) {
-                  ticksHtml = `<span class="tick sent">⏳</span>`;
+                  ticksHtml = `<span class="tick sending">sending…</span>`;
               } else {
-                  // 1 tick = sent (has _key from server)
-                  // 2 tick grey = receiver device has it (delivered)
-                  // 2 tick blue = receiver read it
                   const readBy = m._readBy || [];
                   const peerRead = readBy.some(u => u !== uData.username);
+                  const deliveredTo = m._deliveredTo || [];
+                  const peerDelivered = deliveredTo.some(u => u !== uData.username);
                   if (peerRead) ticksHtml = `<span class="tick read">✓✓</span>`;
-                  else if (m._deliveredTo && m._deliveredTo.length > 0) ticksHtml = `<span class="tick delivered">✓✓</span>`;
-                  else if (m._key && !m._key.startsWith('local_')) ticksHtml = `<span class="tick sent">✓</span>`;
-                  else ticksHtml = `<span class="tick sent">⏳</span>`;
+                  else if (peerDelivered) ticksHtml = `<span class="tick delivered">✓✓</span>`;
+                  else if (m._key && !m._key.startsWith('local_') && !m._key.startsWith('temp_')) ticksHtml = `<span class="tick sent">✓</span>`;
+                  else ticksHtml = `<span class="tick sending">sending…</span>`;
               }
           }
 
@@ -1672,6 +1714,7 @@
           }
 
           flow.innerHTML += `<div class="msg-wrap ${isMe?'sent-wrap':'recv-wrap'}">
+              ${classTag}
               <div class="bubble ${highlight}" data-key="${escapeHtml(m._key || '')}" data-temp-id="${escapeHtml(m._tempId || '')}" data-ts="${m.ts || 0}" data-from="${escapeHtml(m.from || '')}" data-data="${escapeHtml((m.data || '').slice(0,200))}" data-type="${m.type||'text'}">
                   ${quoted}${content}${uploadHtml}${editedFlag}
                   <div class="msg-meta">${ts}${ticksHtml}</div>
@@ -1688,7 +1731,7 @@
       }
     }
 
-  // ===== LONG PRESS (silent >20min) + SWIPE REPLY =====
+  // ===== LONG PRESS + SWIPE =====
   let longPressTimer = null;
   let swipeData = null;
 
@@ -1763,17 +1806,17 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== SEND TEXT (OPTIMISTIC) =====
+  // ===== SEND TEXT (OPTIMISTIC) — class included =====
   window.sendChatMsg = async () => {
       const ta = document.getElementById('chat-input');
       const text = ta.value.trim();
       if (!text || !activeRoom) return;
       const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
       const ts = Date.now();
-      const msg = { from: uData.username, data: text, type: 'text', ts, _tempId: tempId };
+      const senderClass = isAdmin ? currentClass : (uData.class || '');
+      const msg = { from: uData.username, data: text, type: 'text', ts, _tempId: tempId, _senderClass: senderClass };
       if (replyTarget) msg.replyTo = replyTarget;
 
-      // Optimistic add
       const roomId = activeRoom;
       const cached = getCachedMsgs(roomId) || [];
       cached.push({ ...msg, _key: tempId, _uploading: false });
@@ -1785,20 +1828,17 @@
       ta.style.height = 'auto';
       cancelReply();
 
-      // Push to Firebase
       try {
           const refPush = push(ref(db, `messages/${roomId}`));
           await set(refPush, msg);
-          // Update cached with real key
           const key = refPush.key;
           const updated = getCachedMsgs(roomId) || [];
-          updated.forEach(m => { if (m._tempId === tempId) m._key = key; });
+          updated.forEach(m => { if (m._tempId === tempId) { m._key = key; m._senderClass = senderClass; } });
           saveCachedMsgs(roomId, updated);
-          // Remove optimistic after server sync via onValue
       } catch(e) { errHndl(e); }
   };
 
-  // ===== SEND FILE (OPTIMISTIC + 4MB LIMIT + PROGRESS) =====
+  // ===== SEND FILE (OPTIMISTIC + 4MB + PROGRESS) — class included =====
   window.sendChatFile = async () => {
       const fileEl = document.getElementById('chat-file');
       const file = fileEl.files[0];
@@ -1812,13 +1852,13 @@
       const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
       const ts = Date.now();
       const fileName = file.name;
+      const senderClass = isAdmin ? currentClass : (uData.class || '');
       fileEl.value = '';
 
-      // Optimistic message with upload progress
       const roomMsgs = getCachedMsgs(roomId) || [];
       const optimistic = {
           from: uData.username, data: '', type: 'file', fileName, ts,
-          _tempId: tempId, _key: tempId, _uploading: true, _uploadPct: 0
+          _tempId: tempId, _key: tempId, _uploading: true, _uploadPct: 0, _senderClass: senderClass
       };
       roomMsgs.push(optimistic);
       saveCachedMsgs(roomId, roomMsgs);
@@ -1833,20 +1873,17 @@
               saveCachedMsgs(roomId, cachedNow);
               if (activeRoom === roomId) renderMessages(flow, cachedNow, true);
           });
-          // Finalize optimistic
           optimistic.data = url; optimistic._uploading = false; optimistic._uploadPct = 100;
-          const final = { from: uData.username, data: url, type: 'file', fileName, ts, _tempId: tempId };
+          const final = { from: uData.username, data: url, type: 'file', fileName, ts, _tempId: tempId, _senderClass: senderClass };
           if (replyTarget) final.replyTo = replyTarget;
           cancelReply();
           const refPush = push(ref(db, `messages/${roomId}`));
           await set(refPush, final);
-          // Update cache with real key
           const updated = getCachedMsgs(roomId) || [];
           updated.forEach(m => { if (m._tempId === tempId) { m._key = refPush.key; m._uploading = false; m.data = url; m._uploadPct = 100; } });
           saveCachedMsgs(roomId, updated);
           if (activeRoom === roomId) renderMessages(flow, updated, true);
       } catch(e) {
-          // Remove optimistic on fail
           const cleaned = (getCachedMsgs(roomId) || []).filter(m => m._tempId !== tempId);
           saveCachedMsgs(roomId, cleaned);
           if (activeRoom === roomId) renderMessages(flow, cleaned, true);
@@ -1854,7 +1891,7 @@
       }
   };
 
-  // ===== BACKGROUND CHAT LISTENER (notifications) =====
+  // ===== BACKGROUND LISTENER =====
   function listenAllChats() {
       if (!uData) return;
       chatPeerUnsubs.forEach(u => { try { u(); } catch(_){} });
@@ -1875,7 +1912,8 @@
                       if (!cachedKeys.has(m._key) && m.from !== uData.username) {
                           newCount++;
                           if (isChatNotifOn(peer)) {
-                              showNotification('New message from @' + peer, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
+                              const classInfo = m._senderClass ? ` [${m._senderClass}]` : '';
+                              showNotification('New message from @' + peer + classInfo, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
                           }
                       }
                   });
@@ -1884,7 +1922,6 @@
                       const prev = getUnreadCount(peer);
                       setUnreadCount(peer, prev + newCount);
                   }
-                  // Mark delivered flag on messages from peer (for sender's 2-tick grey)
                   msgs.forEach(m => {
                       if (m.from !== uData.username) {
                           const delivered = m._deliveredTo || [];
@@ -1902,7 +1939,6 @@
       chatPeerUnsubs.push(peerUnsub);
   }
 
-  // Profile edit
   window.openEditProfile = () => {
       if (!uData || isAdmin) return alertMsg("Info", "Admin profile can't be edited.");
       document.getElementById('ed-name').value = uData.name;
