@@ -1,12 +1,13 @@
-// config.js — Alpha App Config
+// config.js — Alpha App Config (ED hub project)
+
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCJTq-oUkgUC3OEMjQ61E011KO8M9psxAA",
-  authDomain: "image-converter-pro-fwcnf.firebaseapp.com",
-  databaseURL: "https://image-converter-pro-fwcnf-default-rtdb.firebaseio.com",
-  projectId: "image-converter-pro-fwcnf",
-  storageBucket: "image-converter-pro-fwcnf.firebasestorage.app",
-  messagingSenderId: "913939299859",
-  appId: "1:913939299859:web:083458d77f20c2d5f289e6"
+  apiKey: "AIzaSyD1QzEaUc2NXPL17VveRHMVvLTbMQT1epQ",
+  authDomain: "ed-hub-562bb.firebaseapp.com",
+  databaseURL: "https://ed-hub-562bb-default-rtdb.firebaseio.com",
+  projectId: "ed-hub-562bb",
+  storageBucket: "ed-hub-562bb.firebasestorage.app",
+  messagingSenderId: "1005539549129",
+  appId: "1:1005539549129:web:edfb5a0d2e4e6f2ab41218"
 };
 
 const SUPABASE_URL = "https://sarergpgiwmgbsinbznr.supabase.co";
@@ -17,6 +18,7 @@ const CLOUDINARY_CLOUD_NAME = "dl4pbclvi";
 const CLOUDINARY_UPLOAD_PRESET = "princexit_upload";
 
 const ADMIN_EMAIL = "princekvishwakarma@yahoo.com";
+const VAPID_KEY = "BEmiM9_-ZKwXX6zIrp__NZ7XtCX_pR3KiOJOXFPpLPQ7CnLTOcWDgAAcklThwqDboiVgHiv-keTylyr9x6U4hSs";
 
 window.ALPHA_CONFIG = {
   FIREBASE_CONFIG,
@@ -26,4 +28,5 @@ window.ALPHA_CONFIG = {
   CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_UPLOAD_PRESET,
   ADMIN_EMAIL,
+  VAPID_KEY,
 };
