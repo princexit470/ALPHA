@@ -1,6 +1,4 @@
-// config.js — ALL API keys centralized
-// ⚠️ Ye file public hai (client-side). Real security Firebase Rules + Supabase RLS se aati hai.
-
+// config.js — Alpha App Config
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCJTq-oUkgUC3OEMjQ61E011KO8M9psxAA",
   authDomain: "image-converter-pro-fwcnf.firebaseapp.com",
@@ -18,7 +16,6 @@ const SUPABASE_BUCKET = "Alpha pdf";
 const CLOUDINARY_CLOUD_NAME = "dl4pbclvi";
 const CLOUDINARY_UPLOAD_PRESET = "princexit_upload";
 
-// Admin email (client-side check — server-side rules bhi lagao!)
 const ADMIN_EMAIL = "princekvishwakarma@yahoo.com";
 
 window.ALPHA_CONFIG = {
