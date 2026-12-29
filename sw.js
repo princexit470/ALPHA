@@ -1,4 +1,4 @@
-const CACHE = 'alpha-notes-v1';
+const CACHE = 'alpha-portal-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,9 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(() => {})
+  );
   self.skipWaiting();
 });
 
@@ -24,12 +26,17 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
+
+  // Supabase API / storage → network only (no cache)
+  const url = new URL(request.url);
+  if (url.origin.includes('supabase.co')) return;
+
   e.respondWith(
     caches.match(request).then(cached => {
       const fetchPromise = fetch(request).then(res => {
-        if (res && res.ok && new URL(request.url).origin === location.origin) {
+        if (res && res.ok) {
           const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(request, clone));
+          caches.open(CACHE).then(c => c.put(request, clone)).catch(() => {});
         }
         return res;
       }).catch(() => cached);
