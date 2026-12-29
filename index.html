@@ -51,16 +51,17 @@
         .btn:active { transform: scale(0.95); }
         .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); padding: 13px; width: 100%; border-radius: 12px; font-weight: bold; margin-top: 10px; cursor: pointer; }
         .btn-danger { background: rgba(255,71,87,0.1); color: var(--danger); border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-danger-solid { background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; }
         .btn-success { background: var(--success); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .btn-warning { background: var(--warning); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .file-upload-box { border: 2px dashed var(--primary); padding: 15px; text-align: center; border-radius: 12px; margin: 10px 0; color: var(--primary); cursor: pointer; position: relative; font-weight: bold; }
         .file-upload-box input { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; cursor: pointer; }
 
-        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal, #users-list-modal {
+        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal {
             display: none; height: 100%; flex-direction: column;
             background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100;
         }
-        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal { z-index: 9999; }
+        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal { z-index: 9999; }
         .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; color: var(--text-color); }
         .auth-step.active { display: flex; animation: slideUp 0.4s; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
@@ -82,22 +83,25 @@
         #sidebar-overlay.active { opacity: 1; pointer-events: auto; }
         #sidebar { position: absolute; top: 0; left: -300px; width: 280px; height: 100%; background: var(--card-bg); box-shadow: 5px 0 30px rgba(0,0,0,0.3); transition: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); z-index: 200; padding: 60px 20px; overflow-y: auto; }
         #sidebar.active { left: 0; }
-        .menu-item { padding: 15px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-weight: 500; margin-bottom: 5px; color: var(--text-color); }
+        .menu-item { padding: 15px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-weight: 500; margin-bottom: 5px; color: var(--text-color); position: relative; }
         .menu-item:hover { background: rgba(78, 84, 200, 0.1); color: var(--primary); }
+        .menu-badge { background: var(--danger); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: auto; font-weight: bold; }
 
-        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); color: var(--text-color); }
+        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); color: var(--text-color); position: relative; }
         .slider-container { width: 100%; height: 160px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; flex-shrink: 0; }
         .slide { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; transition: 1s; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; color: white; }
         .slide.active { opacity: 1; z-index: 2; }
         .slide::after { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(0deg, rgba(0,0,0,0.8), transparent); z-index: -1; }
         .slide h2, .slide p { z-index: 10; color: #fff; }
+        .banner-del-btn { position: absolute; top: 8px; right: 8px; z-index: 20; background: rgba(255,71,87,0.9); color: #fff; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; }
 
         .horizontal-scroll { display: flex; gap: 15px; overflow-x: auto; padding: 5px 0 15px 0; scrollbar-width: none; flex-shrink: 0; }
         .horizontal-scroll::-webkit-scrollbar { display: none; }
-        .topper-box { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
+        .topper-box { display: flex; flex-direction: column; align-items: center; min-width: 80px; position: relative; }
         .topper-box img { width: 65px; height: 65px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); padding: 2px; margin-bottom: 5px; background: var(--card-bg); }
         .topper-box b { font-size: 12px; color: var(--text-color); width: 75px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
         .topper-box small { font-size: 11px; color: var(--primary); font-weight: bold; }
+        .topper-del-btn { position: absolute; top: -4px; right: 6px; background: var(--danger); color: #fff; border: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; z-index: 5; }
 
         .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; color: var(--text-color); position: relative; }
         .chat-row.unread { border-left: 4px solid var(--primary); }
@@ -119,7 +123,6 @@
         .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; position: relative; }
         .chat-input-bar input { background: var(--input-bg); color: var(--text-color); margin: 0; }
 
-        /* Reply preview */
         #reply-preview { display: none; padding: 8px 15px; background: var(--card-bg); border-top: 1px solid var(--border); align-items: center; gap: 10px; }
         #reply-preview.show { display: flex; }
         #reply-preview .rp-bar { width: 4px; height: 36px; background: var(--primary); border-radius: 2px; }
@@ -127,11 +130,9 @@
         #reply-preview .rp-text b { color: var(--primary); display: block; font-size: 11px; }
         #reply-preview .rp-close { color: var(--danger); font-size: 20px; cursor: pointer; padding: 0 8px; }
 
-        /* Quoted reply inside bubble */
         .quoted-reply { border-left: 3px solid rgba(255,255,255,0.5); padding: 4px 8px; margin-bottom: 6px; font-size: 12px; opacity: 0.85; border-radius: 4px; background: rgba(0,0,0,0.1); }
         .recv-wrap .quoted-reply { border-left-color: var(--primary); background: rgba(78,84,200,0.08); }
 
-        /* Message action menu */
         #msg-action-menu { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; display: none; align-items: center; justify-content: center; }
         #msg-action-menu.show { display: flex; }
         .msg-action-box { background: var(--card-bg); border-radius: 16px; padding: 15px; width: 70%; max-width: 280px; text-align: center; border: 1px solid var(--border); }
@@ -166,7 +167,7 @@
         .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #334155; border-top-color: #38bdf8; animation: spin 0.8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        .pdf-item { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer; }
+        .pdf-item { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer; position: relative; }
         .pdf-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; flex-shrink: 0; }
         .pdf-info { flex: 1; min-width: 0; }
         .pdf-title { font-weight: 600; font-size: 14px; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -187,6 +188,18 @@
         .fee-paid { background: rgba(39,174,96,0.15); color: var(--success); }
         .fee-pending { background: rgba(255,71,87,0.15); color: var(--danger); }
         .form-label { font-size: 13px; font-weight: bold; color: var(--text-color); margin-top: 10px; display: block; }
+
+        /* Upload progress */
+        .upload-row { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+        .upload-row .u-name { font-weight: bold; font-size: 13px; color: var(--text-color); display: flex; justify-content: space-between; align-items: center; }
+        .upload-row .u-status { font-size: 11px; margin-top: 4px; }
+        .upload-bar { height: 6px; background: var(--input-bg); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+        .upload-bar-fill { height: 100%; background: var(--primary); transition: width 0.3s; border-radius: 4px; }
+        .upload-bar-fill.done { background: var(--success); }
+        .upload-bar-fill.fail { background: var(--danger); }
+
+        .del-mini { background: rgba(255,71,87,0.12); color: var(--danger); border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .install-hidden { display: none !important; }
     </style>
 </head>
 <body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
@@ -255,6 +268,11 @@
             <h4 style="margin-top:30px; margin-bottom:10px; color:var(--text-color);">3. System Control</h4>
             <button class="btn-outline" onclick="clearAppCache()">Clear Cache & Reload App</button>
         </div>
+    </div>
+
+    <div id="uploads-modal">
+        <header><i class="fa-solid fa-arrow-left" onclick="closeModal('uploads-modal')"></i> <h3>Upload Status</h3> <div style="width:20px;"></div></header>
+        <div style="padding:15px; flex:1; overflow-y:auto;" id="uploads-list-body"></div>
     </div>
 
     <div id="users-list-modal">
@@ -336,6 +354,7 @@
             <div class="menu-item" onclick="shareApp()"><i class="fa-solid fa-share-nodes"></i> Share App</div>
             <div class="menu-item" onclick="toggleDarkMode()"><i class="fa-solid fa-moon"></i> Day & Night Mode</div>
             <div class="menu-item" id="install-menu-item" onclick="installPWA()"><i class="fa-solid fa-mobile-screen-button"></i> Install App</div>
+            <div class="menu-item" id="uploads-menu-item" onclick="openUploadsModal()" style="display:none;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Status <span class="menu-badge" id="uploads-badge" style="display:none;">0</span></div>
             <div class="menu-item" id="users-menu-item" onclick="openUsersList()"><i class="fa-solid fa-users"></i> All Users</div>
             <div class="menu-item" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> Settings</div>
             <div class="menu-item" style="color:var(--danger); margin-top:20px;" onclick="logout()"><i class="fa-solid fa-power-off"></i> Logout</div>
@@ -377,10 +396,7 @@
         <div class="page-content" id="page-community">
             <h3 style="color:var(--text-color); margin-bottom:12px;">Classmates</h3>
             <input type="text" id="search-peer" placeholder="🔍 Search username..." oninput="onSearchPeer()" style="margin-bottom:12px;">
-            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">💡 Suggestions</h4>
-            <div id="ui-suggestions" style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
-                <p style="color:var(--text-muted); font-size:13px;">Search karo kisi ko — suggestions yahan aayenge.</p>
-            </div>
+            <div id="ui-suggestions" style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;"></div>
             <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">My Chats</h4>
             <div id="ui-peers" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
@@ -420,7 +436,7 @@
             <div class="chat-input-bar">
                 <label style="cursor:pointer; color:var(--primary); font-size:24px; padding:0 5px;"><input type="file" id="chat-file" style="display:none;" onchange="sendChatFile()"><i class="fa-solid fa-paperclip"></i></label>
                 <input type="text" id="chat-input" placeholder="Type message..." style="margin:0; padding:14px; border-radius:20px; flex:1;">
-                <button class="btn" style="margin:0; width:48px; height:48px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:18px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
+                <button class="btn" style="margin:0; width:48px; height:48px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items: center; justify-content:center; font-size:18px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
@@ -474,12 +490,18 @@
                     document.referrer.startsWith('android-app://');
   const installMenuItem = document.getElementById('install-menu-item');
   const usersMenuItem = document.getElementById('users-menu-item');
+  const uploadsMenuItem = document.getElementById('uploads-menu-item');
+  const uploadsBadge = document.getElementById('uploads-badge');
 
   // Caches
   const MSG_CACHE_KEY = 'alpha_msgs_';
   const UNREAD_KEY = 'alpha_unread_';
   let msgEditTarget = null;
   let replyTarget = null;
+
+  // Upload queue (in-memory + localStorage)
+  let uploadQueue = [];
+  let uploadSeq = 0;
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -501,65 +523,44 @@
   };
   window.showAuth = (id) => { document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active')); document.getElementById(id).classList.add('active'); };
 
-  // ===== BACK BUTTON NAVIGATION =====
+  // ===== BACK BUTTON =====
   let navStack = [];
-  function pushNav(state) {
-      navStack.push(state);
-      history.pushState(state, '');
-  }
+  function pushNav(state) { navStack.push(state); history.pushState(state, ''); }
   window.addEventListener('popstate', () => {
-      // Close topmost open modal/chat
       if (document.getElementById('msg-action-menu').classList.contains('show')) { closeMsgActionMenu(); pushNav({}); return; }
       if (document.getElementById('private-chat-window').classList.contains('open')) { closeChatSilent(); pushNav({}); return; }
       if (document.getElementById('notif-modal').style.display === 'flex') { document.getElementById('notif-modal').style.display = 'none'; pushNav({}); return; }
       if (document.getElementById('settings-modal').style.display === 'flex') { document.getElementById('settings-modal').style.display = 'none'; pushNav({}); return; }
       if (document.getElementById('user-detail-modal').style.display === 'flex') { document.getElementById('user-detail-modal').style.display = 'none'; pushNav({}); return; }
       if (document.getElementById('users-list-modal').style.display === 'flex') { document.getElementById('users-list-modal').style.display = 'none'; pushNav({}); return; }
+      if (document.getElementById('uploads-modal').style.display === 'flex') { document.getElementById('uploads-modal').style.display = 'none'; pushNav({}); return; }
       if (document.getElementById('admin-form-modal').style.display === 'flex') { document.getElementById('admin-form-modal').style.display = 'none'; pushNav({}); return; }
       if (document.getElementById('edit-profile-modal').style.display === 'flex') { document.getElementById('edit-profile-modal').style.display = 'none'; pushNav({}); return; }
       if (document.getElementById('sidebar').classList.contains('active')) { closeSidebar(); pushNav({}); return; }
       if (document.getElementById('pdf-viewer').classList.contains('active')) { closePDF(); pushNav({}); return; }
-      // If nothing open, push state to prevent app close
       pushNav({});
   });
-
-  window.closeModal = (id) => {
-      document.getElementById(id).style.display = 'none';
-      if (navStack.length > 0) navStack.pop();
-  };
+  window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; if (navStack.length > 0) navStack.pop(); };
 
   // ===== LOCAL MESSAGE CACHE =====
   function getCachedMsgs(roomId) {
-      try {
-          const raw = localStorage.getItem(MSG_CACHE_KEY + roomId);
-          return raw ? JSON.parse(raw) : null;
-      } catch(e) { return null; }
+      try { const raw = localStorage.getItem(MSG_CACHE_KEY + roomId); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
   }
   function saveCachedMsgs(roomId, msgs) {
-      try {
-          localStorage.setItem(MSG_CACHE_KEY + roomId, JSON.stringify(msgs.slice(-500)));
-      } catch(e) {}
+      try { localStorage.setItem(MSG_CACHE_KEY + roomId, JSON.stringify(msgs.slice(-500))); } catch(e) {}
   }
   function getUnreadCount(peer) {
-      try {
-          const raw = localStorage.getItem(UNREAD_KEY + uData?.username + '_' + peer);
-          return raw ? JSON.parse(raw) : 0;
-      } catch(e) { return 0; }
+      try { const raw = localStorage.getItem(UNREAD_KEY + uData?.username + '_' + peer); return raw ? JSON.parse(raw) : 0; } catch(e) { return 0; }
   }
   function setUnreadCount(peer, count) {
-      try {
-          localStorage.setItem(UNREAD_KEY + uData?.username + '_' + peer, JSON.stringify(count));
-          updateChatBadge();
-      } catch(e) {}
+      try { localStorage.setItem(UNREAD_KEY + uData?.username + '_' + peer, JSON.stringify(count)); updateChatBadge(); } catch(e) {}
   }
   function totalUnread() {
       let total = 0;
       try {
           for (let i = 0; i < localStorage.length; i++) {
               const k = localStorage.key(i);
-              if (k && k.startsWith(UNREAD_KEY + uData?.username + '_')) {
-                  total += JSON.parse(localStorage.getItem(k) || '0');
-              }
+              if (k && k.startsWith(UNREAD_KEY + uData?.username + '_')) total += JSON.parse(localStorage.getItem(k) || '0');
           }
       } catch(e) {}
       return total;
@@ -568,25 +569,24 @@
       const total = totalUnread();
       const badge = document.getElementById('chat-badge');
       if (total > 0) { badge.style.display = 'block'; badge.textContent = total > 99 ? '99+' : total; }
-      else { badge.style.display = 'none'; }
+      else badge.style.display = 'none';
   }
 
   // ===== PWA =====
   window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
+      e.preventDefault(); deferredPrompt = e;
       if (!isInstalled) installMenuItem.style.display = 'flex';
   });
   window.addEventListener('appinstalled', () => {
       isInstalled = true; deferredPrompt = null;
-      installMenuItem.style.display = 'none';
+      installMenuItem.classList.add('install-hidden');
   });
   window.installPWA = async () => {
       if (deferredPrompt) {
           deferredPrompt.prompt();
           const choice = await deferredPrompt.userChoice;
           deferredPrompt = null;
-          if (choice.outcome === 'accepted') installMenuItem.style.display = 'none';
+          if (choice.outcome === 'accepted') installMenuItem.classList.add('install-hidden');
       } else {
           const ua = navigator.userAgent;
           let msg = "Browser menu (⋮) → 'Install app' click karein.";
@@ -596,6 +596,8 @@
       }
   };
   if (!isInstalled) setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
+  else installMenuItem.classList.add('install-hidden');
+
   if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
@@ -635,8 +637,7 @@
 
   window.toggleDarkMode = () => {
       document.body.classList.toggle('dark-mode');
-      const isDark = document.body.classList.contains('dark-mode');
-      localStorage.setItem('alpha-dark-mode', isDark ? '1' : '0');
+      localStorage.setItem('alpha-dark-mode', document.body.classList.contains('dark-mode') ? '1' : '0');
   };
   if (localStorage.getItem('alpha-dark-mode') === '1') document.body.classList.add('dark-mode');
 
@@ -718,8 +719,7 @@
       try {
           await set(ref(db, 'users/' + auth.currentUser.uid), obj);
           await set(ref(db, 'usernames/' + u), auth.currentUser.uid);
-          uData = obj;
-          initApp(obj);
+          uData = obj; initApp(obj);
       } catch(er) { errHndl(er); }
   };
 
@@ -732,19 +732,15 @@
       document.getElementById('splash-screen').style.display = 'none';
       populateProfileUI();
       setupAdminUI();
-      if (isAdmin && auth.currentUser) {
-          set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
-      }
+      if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
       requestNotificationPermission();
-      Promise.all([
-          loadBanners(), loadToppers(), loadBatches(),
-          loadNotes(), loadSupabasePDFs(), initNotificationSystem()
-      ]);
+      Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotificationSystem() ]);
       initCommunity();
       renderClassSwitcher();
       usersMenuItem.style.display = isAdmin ? 'flex' : 'none';
+      uploadsMenuItem.style.display = isAdmin ? 'flex' : 'none';
       updateChatBadge();
-      // Prevent back to exit from initial
+      listenAllChats();
       pushNav({});
   }
 
@@ -757,6 +753,7 @@
       document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('note')">＋ Note</button> <button class="admin-edit-btn" onclick="openAdminForm('pdf')">＋ PDF</button>`;
   }
 
+  // ===== ADMIN FORM =====
   window.openAdminForm = (type) => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
       const modal = document.getElementById('admin-form-modal');
@@ -764,7 +761,6 @@
       const bodyEl = document.getElementById('admin-form-body');
       const titles = { banner: 'Add Banner', topper: 'Add Topper', batch: 'Add Live Class', note: 'Add Note', pdf: 'Add PDF' };
       titleEl.innerText = titles[type] || 'Add';
-
       let formHtml = '';
       if (type === 'banner') {
           formHtml = `
@@ -834,6 +830,83 @@
   };
   window.closeAdminForm = () => { document.getElementById('admin-form-modal').style.display = 'none'; };
 
+  // ===== BACKGROUND UPLOAD MANAGER =====
+  function renderUploadsUI() {
+      const badge = document.getElementById('uploads-badge');
+      const active = uploadQueue.filter(u => u.status === 'uploading' || u.status === 'pending').length;
+      if (active > 0) { badge.style.display = 'inline-block'; badge.textContent = active; }
+      else badge.style.display = 'none';
+      const body = document.getElementById('uploads-list-body');
+      if (!body) return;
+      if (uploadQueue.length === 0) { body.innerHTML = '<p style="color:var(--text-muted); text-align:center;">No uploads yet.</p>'; return; }
+      body.innerHTML = '';
+      uploadQueue.slice().reverse().forEach(u => {
+          const pct = u.progress || 0;
+          const barClass = u.status === 'done' ? 'done' : (u.status === 'failed' ? 'fail' : '');
+          const statusText = u.status === 'done' ? '✅ Done' : (u.status === 'failed' ? '❌ Failed' : (u.status === 'uploading' ? `Uploading ${pct}%` : '⏳ Pending'));
+          const statusColor = u.status === 'done' ? 'var(--success)' : (u.status === 'failed' ? 'var(--danger)' : 'var(--primary)');
+          body.innerHTML += `<div class="upload-row">
+              <div class="u-name"><span>${escapeHtml(u.name)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.type)}</span></div>
+              <div class="upload-bar"><div class="upload-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+              <div class="u-status" style="color:${statusColor};">${statusText}${u.error ? ' — ' + escapeHtml(u.error) : ''}</div>
+          </div>`;
+      });
+  }
+  window.openUploadsModal = () => {
+      if (!isAdmin) return;
+      closeSidebar();
+      document.getElementById('uploads-modal').style.display = 'flex';
+      pushNav({});
+      renderUploadsUI();
+  };
+
+  async function startBackgroundUpload(file, type, meta, onDone, onFail) {
+      const id = 'up_' + (++uploadSeq);
+      const item = { id, name: file.name, type, progress: 0, status: 'uploading' };
+      uploadQueue.push(item);
+      renderUploadsUI();
+      try {
+          const url = await uploadToCloudinaryWithProgress(file, (pct) => {
+              item.progress = pct;
+              renderUploadsUI();
+          });
+          item.progress = 100;
+          item.status = 'done';
+          renderUploadsUI();
+          if (onDone) await onDone(url);
+      } catch(e) {
+          item.status = 'failed';
+          item.error = e.message || 'Upload failed';
+          renderUploadsUI();
+          if (onFail) onFail(e);
+      }
+  }
+
+  function uploadToCloudinaryWithProgress(file, onProgress) {
+      return new Promise((resolve, reject) => {
+          const url = `https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', url, true);
+          xhr.upload.onprogress = (e) => {
+              if (e.lengthComputable) {
+                  const pct = Math.round((e.loaded / e.total) * 100);
+                  onProgress(pct);
+              }
+          };
+          xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                  try { resolve(JSON.parse(xhr.responseText).secure_url); }
+                  catch(e) { reject(new Error('Invalid response')); }
+              } else reject(new Error('Upload failed: ' + xhr.status));
+          };
+          xhr.onerror = () => reject(new Error('Network error'));
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('upload_preset', CFG.CLOUDINARY_UPLOAD_PRESET);
+          xhr.send(fd);
+      });
+  }
+
   window.submitAdminForm = async (type) => {
       try {
           if (type === 'banner') {
@@ -843,7 +916,15 @@
               const urlEl = document.getElementById('f-banner-url');
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
-              if (fileEl.files.length > 0) { alertMsg("Uploading", "Please wait..."); url = await uploadToCloudinary(fileEl.files[0]); }
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  closeAdminForm();
+                  alertMsg("Upload Started", "Background me upload ho raha hai. Sidebar → Upload Status dekho.");
+                  startBackgroundUpload(f, 'Banner', { title, sub }, async (uploadedUrl) => {
+                      await push(ref(db, 'banners'), { title, sub, url: uploadedUrl, ts: Date.now() });
+                  });
+                  return;
+              }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'banners'), { title, sub, url, ts: Date.now() });
           } else if (type === 'topper') {
@@ -853,7 +934,15 @@
               const urlEl = document.getElementById('f-top-url');
               let url = urlEl.value.trim();
               if (!name) return alertMsg("Error", "Name required.");
-              if (fileEl.files.length > 0) { alertMsg("Uploading", "Please wait..."); url = await uploadToCloudinary(fileEl.files[0]); }
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  closeAdminForm();
+                  alertMsg("Upload Started", "Background me upload ho raha hai.");
+                  startBackgroundUpload(f, 'Topper', { name, score }, async (uploadedUrl) => {
+                      await push(ref(db, 'toppers'), { name, score, url: uploadedUrl, ts: Date.now() });
+                  });
+                  return;
+              }
               if (!url) return alertMsg("Error", "Photo or URL required.");
               await push(ref(db, 'toppers'), { name, score, url, ts: Date.now() });
           } else if (type === 'batch') {
@@ -870,7 +959,15 @@
               const urlEl = document.getElementById('f-note-url');
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
-              if (fileEl.files.length > 0) { alertMsg("Uploading", "Please wait..."); url = await uploadToCloudinary(fileEl.files[0]); }
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  closeAdminForm();
+                  alertMsg("Upload Started", "Background me upload ho raha hai.");
+                  startBackgroundUpload(f, 'Note', { title, sub }, async (uploadedUrl) => {
+                      await push(ref(db, 'notes'), { title, sub, url: uploadedUrl, ts: Date.now() });
+                  });
+                  return;
+              }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'notes'), { title, sub, url, ts: Date.now() });
           } else if (type === 'pdf') {
@@ -881,7 +978,15 @@
               const cls = document.getElementById('f-pdf-class').value;
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
-              if (fileEl.files.length > 0) { alertMsg("Uploading", "Please wait..."); url = await uploadToCloudinary(fileEl.files[0]); }
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  closeAdminForm();
+                  alertMsg("Upload Started", "Background me upload ho raha hai.");
+                  startBackgroundUpload(f, 'PDF', { title, folder, cls }, async (uploadedUrl) => {
+                      await push(ref(db, 'supabase_pdfs'), { title, folder, url: uploadedUrl, class: cls, ts: Date.now(), uploadedBy: auth.currentUser.email });
+                  });
+                  return;
+              }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'supabase_pdfs'), { title, folder, url, class: cls, ts: Date.now(), uploadedBy: auth.currentUser.email });
           }
@@ -890,7 +995,15 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== USERS LIST (Admin) =====
+  // ===== DELETE ITEMS =====
+  window.deleteItem = async (path) => {
+      if (!isAdmin) return;
+      if (!confirm("Delete this item?")) return;
+      try { await remove(ref(db, path)); alertMsg("Deleted", "Removed."); }
+      catch(e) { errHndl(e); }
+  };
+
+  // ===== USERS LIST =====
   window.openUsersList = () => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
       closeSidebar();
@@ -907,20 +1020,15 @@
               count++;
               const pending = (u.feeTotal || 0) - (u.feePaid || 0);
               const feeBadge = pending > 0 ? `<span class="fee-badge fee-pending">₹${pending} due</span>` : `<span class="fee-badge fee-paid">Paid</span>`;
-              body.innerHTML += `
-                  <div class="chat-row" onclick="openUserDetail('${escapeHtml(u.username)}')" style="margin-bottom:10px;">
-                      <div class="avatar-circle">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
-                      <div style="flex:1;">
-                          <b style="color:var(--text-color);">${escapeHtml(u.name)}</b>
-                          <div style="font-size:12px; color:var(--text-muted);">@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</div>
-                      </div>
-                      ${feeBadge}
-                  </div>`;
+              body.innerHTML += `<div class="chat-row" onclick="openUserDetail('${escapeHtml(u.username)}')" style="margin-bottom:10px;">
+                  <div class="avatar-circle">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
+                  <div style="flex:1;"><b style="color:var(--text-color);">${escapeHtml(u.name)}</b><div style="font-size:12px;color:var(--text-muted);">@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</div></div>
+                  ${feeBadge}
+              </div>`;
           });
           if (count === 0) body.innerHTML = '<p style="color:var(--text-muted);">No users yet.</p>';
       }, { onlyOnce: true });
   };
-  window.closeUsersList = () => { document.getElementById('users-list-modal').style.display = 'none'; };
 
   window.openUserDetail = async (username) => {
       if (!isAdmin) return;
@@ -969,15 +1077,11 @@
       document.getElementById('user-detail-modal').style.display = 'flex';
       pushNav({});
   };
-  window.closeUserDetail = () => { document.getElementById('user-detail-modal').style.display = 'none'; };
 
   window.updateUserFee = async (uid) => {
       const total = Number(document.getElementById('fee-total').value) || 0;
       const paid = Number(document.getElementById('fee-paid').value) || 0;
-      try {
-          await update(ref(db, 'users/' + uid), { feeTotal: total, feePaid: paid });
-          alertMsg("Success", "Fee updated!");
-      } catch(e) { errHndl(e); }
+      try { await update(ref(db, 'users/' + uid), { feeTotal: total, feePaid: paid }); alertMsg("Success", "Fee updated!"); } catch(e) { errHndl(e); }
   };
 
   window.sendUserNotification = async (uid, username) => {
@@ -994,23 +1098,14 @@
 
   window.sendFeeReminder = async (uid, username, pending) => {
       try {
-          await push(ref(db, `user_notifications/${uid}`), {
-              title: 'Fee Reminder',
-              msg: `Aapki fee ₹${pending} pending hai. Kripya jaldi jama karein.`,
-              ts: Date.now()
-          });
+          await push(ref(db, `user_notifications/${uid}`), { title: 'Fee Reminder', msg: `Aapki fee ₹${pending} pending hai. Kripya jaldi jama karein.`, ts: Date.now() });
           alertMsg("Sent", "Fee reminder sent to @" + username);
       } catch(e) { errHndl(e); }
   };
 
   window.blockUser = async (uid, username) => {
       if (!confirm(`Block @${username}?`)) return;
-      try {
-          await remove(ref(db, 'users/' + uid));
-          await remove(ref(db, 'usernames/' + username));
-          alertMsg("Blocked", "@" + username + " blocked.");
-          closeUserDetail();
-      } catch(e) { errHndl(e); }
+      try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Blocked", "@" + username + " blocked."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
   };
 
   window.sendAdminNotification = async () => {
@@ -1028,10 +1123,7 @@
   window.deleteNotification = async (key) => {
       if (!isAdmin) return;
       if (!confirm("Delete this notification?")) return;
-      try {
-          await remove(ref(db, 'notifications/' + key));
-          alertMsg("Deleted", "Notification removed.");
-      } catch(e) { errHndl(e); }
+      try { await remove(ref(db, 'notifications/' + key)); alertMsg("Deleted", "Notification removed."); } catch(e) { errHndl(e); }
   };
 
   function populateProfileUI() {
@@ -1048,8 +1140,7 @@
 
   const CLASSES = ['9th', '10th', '11th', '12th', 'Dropper'];
   function renderClassSwitcher() {
-      const el = document.getElementById('ui-class-switcher');
-      el.innerHTML = '';
+      const el = document.getElementById('ui-class-switcher'); el.innerHTML = '';
       CLASSES.forEach(cls => {
           const chip = document.createElement('div');
           chip.className = 'class-chip' + (cls === currentClass ? ' active' : '');
@@ -1058,16 +1149,16 @@
           el.appendChild(chip);
       });
   }
-  function refreshForClass() {
-      loadBatches(); loadSupabasePDFs(); loadNotes(); initCommunity();
-  }
+  function refreshForClass() { loadBatches(); loadSupabasePDFs(); loadNotes(); initCommunity(); }
 
+  // ===== DATA LOADERS WITH DELETE =====
   function loadBanners() {
       onValue(ref(db, 'banners'), snap => {
           const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
           snap.forEach(c => {
               let b = c.val();
-              sl.innerHTML += `<div class="slide" style="background-image:url('${escapeHtml(b.url)}')"><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.sub)}</p></div>`;
+              const delBtn = isAdmin ? `<button class="banner-del-btn" onclick="event.stopPropagation(); deleteItem('banners/${c.key}')">🗑</button>` : '';
+              sl.innerHTML += `<div class="slide" style="background-image:url('${escapeHtml(b.url)}')">${delBtn}<h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.sub)}</p></div>`;
           });
           if(sl.innerHTML !== '') {
               sl.firstChild.classList.add('active');
@@ -1085,25 +1176,26 @@
           const d = document.getElementById('ui-toppers'); d.innerHTML = '';
           snap.forEach(c => {
               let t = c.val();
-              d.innerHTML += `<div class="topper-box"><img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`;
+              const delBtn = isAdmin ? `<button class="topper-del-btn" onclick="event.stopPropagation(); deleteItem('toppers/${c.key}')">✕</button>` : '';
+              d.innerHTML += `<div class="topper-box">${delBtn}<img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`;
           });
       });
   }
   function loadBatches() {
       onValue(ref(db, 'batches'), snap => {
           const d = document.getElementById('ui-batches'); d.innerHTML = '';
-          let first = null;
+          let first = null; let firstKey = null;
           snap.forEach(c => {
               let b = c.val();
               if (b.class && b.class !== currentClass) return;
-              if (!first) first = b;
-              d.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="joinBatch('${escapeHtml(b.link||'')}')"><span style="color:var(--text-muted);">${escapeHtml(b.time)}</span><span style="color:var(--primary); font-weight:bold;">${escapeHtml(b.sub)}</span></div>`;
+              if (!first) { first = b; firstKey = c.key; }
+              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('batches/${c.key}')">Del</button>` : '';
+              d.innerHTML += `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="joinBatch('${escapeHtml(b.link||'')}')"><span style="color:var(--text-muted);">${escapeHtml(b.time)}</span><span style="color:var(--primary); font-weight:bold; flex:1; text-align:right; margin-right:8px;">${escapeHtml(b.sub)}</span>${delBtn}</div>`;
           });
           if (first) {
-              document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${escapeHtml(first.sub)}</b><p style="color:var(--text-muted); font-size:12px; margin-top:5px;">${escapeHtml(first.time)}</p><button class="btn" style="padding:10px;" onclick="joinBatch('${escapeHtml(first.link||'')}')">Join Class</button></div>`;
-          } else {
-              document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled.</p>';
-          }
+              const delBtn = isAdmin ? `<button class="del-mini" style="margin-top:8px;" onclick="deleteItem('batches/${firstKey}')">Delete</button>` : '';
+              document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${escapeHtml(first.sub)}</b><p style="color:var(--text-muted); font-size:12px; margin-top:5px;">${escapeHtml(first.time)}</p><button class="btn" style="padding:10px;" onclick="joinBatch('${escapeHtml(first.link||'')}')">Join Class</button>${delBtn}</div>`;
+          } else document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled.</p>';
       });
   }
   function loadNotes() {
@@ -1112,7 +1204,8 @@
           snap.forEach(c => {
               let n = c.val();
               if (n.class && n.class !== currentClass) return;
-              d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div><i class="fa-solid fa-download" style="color:var(--primary); font-size:24px;"></i></div>`;
+              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${c.key}')">Del</button>` : '';
+              d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div>${delBtn}<i class="fa-solid fa-download" style="color:var(--primary); font-size:24px; margin-left:8px;"></i></div>`;
           });
           if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted);">No notes yet.</p>';
       });
@@ -1125,13 +1218,9 @@
               let p = c.val();
               if (p.class && p.class !== currentClass) return;
               count++;
-              const title = p.title || 'Untitled';
-              const sub = p.folder || 'General';
-              d.innerHTML += `<div class="pdf-item" onclick="openSupabasePDF('${escapeHtml(p.url)}', '${escapeHtml(title)}')">
-                  <div class="pdf-icon">📄</div>
-                  <div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}</div></div>
-                  <i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i>
-              </div>`;
+              const title = p.title || 'Untitled'; const sub = p.folder || 'General';
+              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('supabase_pdfs/${c.key}')">Del</button>` : '';
+              d.innerHTML += `<div class="pdf-item" onclick="openSupabasePDF('${escapeHtml(p.url)}', '${escapeHtml(title)}')"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}</div></div>${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
           });
           if (count === 0) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px; padding:10px;">No PDFs yet.</p>';
       });
@@ -1271,10 +1360,7 @@
   window.onSearchPeer = () => {
       const q = document.getElementById('search-peer').value.toLowerCase().trim();
       const sDiv = document.getElementById('ui-suggestions');
-      if (!q) {
-          sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Search karo kisi ko — suggestions yahan aayenge.</p>';
-          return;
-      }
+      if (!q) { sDiv.innerHTML = ''; return; } // No placeholder text
       onValue(ref(db, 'users'), snap => {
           sDiv.innerHTML = '';
           let found = [];
@@ -1327,24 +1413,16 @@
 
   // ===== LOCAL-FIRST CHAT =====
   window.openChat = (roomId, peerName) => {
-      activeRoom = roomId;
-      activePeer = peerName;
+      activeRoom = roomId; activePeer = peerName;
       document.getElementById('chat-peer-name').innerText = "@" + peerName;
       document.getElementById('private-chat-window').classList.add('open');
       pushNav({});
       setUnreadCount(peerName, 0);
       cancelReply();
-
       const flow = document.getElementById('chat-msgs');
-      // 1) Try local first
       const cached = getCachedMsgs(roomId);
-      if (cached && cached.length > 0) {
-          renderMessages(flow, cached);
-      } else {
-          flow.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">Loading...</p>';
-      }
-
-      // 2) Subscribe to real-time (background sync)
+      if (cached && cached.length > 0) renderMessages(flow, cached);
+      else flow.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">Loading...</p>';
       if (chatUnsub) { try { chatUnsub(); } catch(_){} chatUnsub = null; }
       chatUnsub = onValue(ref(db, `messages/${roomId}`), snap => {
           if(activeRoom !== roomId) return;
@@ -1361,13 +1439,20 @@
       activeRoom = null; activePeer = null;
       if (chatUnsub) { try { chatUnsub(); } catch(_){} chatUnsub = null; }
   };
-  window.closeChat = () => {
-      closeChatSilent();
-      if (navStack.length > 0) navStack.pop();
-  };
+  window.closeChat = () => { closeChatSilent(); if (navStack.length > 0) navStack.pop(); };
+
+  // Date formatter (DD/MM/YYYY + HH:MM)
+  function fmtDateTime(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const date = d.toLocaleDateString('en-GB'); // DD/MM/YYYY
+      const time = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      return `${date} ${time}`;
+  }
 
   function renderMessages(flow, msgs) {
       flow.innerHTML = '';
+      let lastDate = '';
       msgs.forEach(m => {
           let isMe = m.from === uData.username;
           let content = '';
@@ -1375,10 +1460,14 @@
               const safeUrl = /^https?:\/\//.test(m.data) ? m.data : '#';
               if (/\.(jpg|jpeg|png|gif|webp)(\?|$)/i.test(safeUrl) || safeUrl.includes('image/upload')) {
                   content = `<img src="${escapeHtml(safeUrl)}" onclick="window.open('${escapeHtml(safeUrl)}', '_blank', 'noopener')">`;
-              } else {
-                  content = `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:inherit; font-weight:bold; text-decoration:underline;">📎 Download</a>`;
-              }
+              } else content = `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:inherit; font-weight:bold; text-decoration:underline;">📎 Download</a>`;
           } else content = escapeHtml(m.data);
+
+          const msgDate = m.ts ? new Date(m.ts).toLocaleDateString('en-GB') : '';
+          if (msgDate && msgDate !== lastDate) {
+              lastDate = msgDate;
+              flow.innerHTML += `<div style="text-align:center; margin:6px 0;"><span style="background:var(--input-bg); color:var(--text-muted); font-size:11px; padding:3px 10px; border-radius:10px;">${msgDate}</span></div>`;
+          }
 
           const quoted = m.replyTo ? `<div class="quoted-reply"><b>@${escapeHtml(m.replyTo.from || '')}:</b> ${escapeHtml((m.replyTo.data || '').slice(0, 60))}</div>` : '';
           const ts = m.ts ? new Date(m.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
@@ -1391,11 +1480,10 @@
           </div>`;
       });
       flow.scrollTop = flow.scrollHeight;
-      // Remove _isNew flag after rendering
       msgs.forEach(m => delete m._isNew);
   }
 
-  // ===== LONG PRESS + SWIPE =====
+  // ===== LONG PRESS (silent after 20min) + SWIPE REPLY =====
   let longPressTimer = null;
   let swipeData = null;
 
@@ -1405,16 +1493,12 @@
       const key = bubble.dataset.key;
       const ts = Number(bubble.dataset.ts) || 0;
       const isMe = bubble.closest('.sent-wrap') !== null;
-      // Swipe data
       swipeData = { x: e.touches[0].clientX, bubble, key, ts, isMe, moved: false };
-      // Long press only for own messages
       if (isMe) {
           longPressTimer = setTimeout(() => {
               if (swipeData && !swipeData.moved) {
-                  if (Date.now() - ts > 20 * 60 * 1000) {
-                      alertMsg("Info", "20 minute se zyada purane message edit/delete nahi ho sakte.");
-                      return;
-                  }
+                  // Silent if > 20 min — no alert, no menu
+                  if (Date.now() - ts > 20 * 60 * 1000) return;
                   msgEditTarget = { key, ts, bubble };
                   document.getElementById('msg-action-menu').classList.add('show');
                   pushNav({});
@@ -1428,9 +1512,7 @@
       if (swipeData) {
           const dx = e.touches[0].clientX - swipeData.x;
           if (Math.abs(dx) > 20) swipeData.moved = true;
-          if (dx > 10 && dx < 150) {
-              swipeData.bubble.style.transform = `translateX(${Math.min(dx, 80)}px)`;
-          }
+          if (dx > 10 && dx < 150) swipeData.bubble.style.transform = `translateX(${Math.min(dx, 80)}px)`;
       }
   }, { passive: true });
 
@@ -1440,15 +1522,12 @@
           const dx = (e.changedTouches[0].clientX - swipeData.x);
           swipeData.bubble.style.transform = '';
           if (dx > 60 && swipeData.key) {
-              // Trigger reply
-              const msg = { from: swipeData.isMe ? uData.username : activePeer, data: swipeData.bubble.dataset.data || '', _key: swipeData.key, ts: swipeData.ts };
               startReply(swipeData.bubble.dataset.from, swipeData.bubble.dataset.data);
           }
           swipeData = null;
       }
   }, { passive: true });
 
-  // ===== REPLY =====
   function startReply(sender, text) {
       replyTarget = { from: sender, data: text };
       document.getElementById('rp-sender').innerText = 'Replying to @' + sender;
@@ -1456,32 +1535,22 @@
       document.getElementById('reply-preview').classList.add('show');
       document.getElementById('chat-input').focus();
   }
-  window.cancelReply = () => {
-      replyTarget = null;
-      document.getElementById('reply-preview').classList.remove('show');
-  };
-
+  window.cancelReply = () => { replyTarget = null; document.getElementById('reply-preview').classList.remove('show'); };
   window.closeMsgActionMenu = () => { document.getElementById('msg-action-menu').classList.remove('show'); msgEditTarget = null; };
 
   window.doEditMessage = async () => {
       if (!msgEditTarget) return;
-      if (Date.now() - msgEditTarget.ts > 20 * 60 * 1000) { closeMsgActionMenu(); return alertMsg("Info", "20 minute baad edit nahi ho sakta."); }
+      if (Date.now() - msgEditTarget.ts > 20 * 60 * 1000) { closeMsgActionMenu(); return; }
       const newText = prompt("Edit message:", "");
       if (!newText || !newText.trim()) { closeMsgActionMenu(); return; }
-      try {
-          await update(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`), { data: newText.trim(), edited: true });
-          closeMsgActionMenu();
-      } catch(e) { errHndl(e); }
+      try { await update(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`), { data: newText.trim(), edited: true }); closeMsgActionMenu(); } catch(e) { errHndl(e); }
   };
 
   window.doDeleteMessage = async () => {
       if (!msgEditTarget) return;
-      if (Date.now() - msgEditTarget.ts > 20 * 60 * 1000) { closeMsgActionMenu(); return alertMsg("Info", "20 minute baad delete nahi ho sakta."); }
+      if (Date.now() - msgEditTarget.ts > 20 * 60 * 1000) { closeMsgActionMenu(); return; }
       if (!confirm("Delete this message?")) { closeMsgActionMenu(); return; }
-      try {
-          await remove(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`));
-          closeMsgActionMenu();
-      } catch(e) { errHndl(e); }
+      try { await remove(ref(db, `messages/${activeRoom}/${msgEditTarget.key}`)); closeMsgActionMenu(); } catch(e) { errHndl(e); }
   };
 
   window.sendChatMsg = async () => {
@@ -1490,7 +1559,6 @@
           const msg = { from: uData.username, data: i.value, type: 'text', ts: Date.now() };
           if (replyTarget) msg.replyTo = replyTarget;
           push(ref(db, `messages/${activeRoom}`), msg).catch(errHndl);
-          // Optimistic local update
           const cached = getCachedMsgs(activeRoom) || [];
           cached.push({ ...msg, _key: 'local_' + Date.now(), _isNew: true });
           saveCachedMsgs(activeRoom, cached);
@@ -1517,20 +1585,18 @@
   async function uploadToCloudinary(file) {
       const url = `https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
       const fd = new FormData();
-      fd.append('file', file);
-      fd.append('upload_preset', CFG.CLOUDINARY_UPLOAD_PRESET);
+      fd.append('file', file); fd.append('upload_preset', CFG.CLOUDINARY_UPLOAD_PRESET);
       const response = await fetch(url, { method: 'POST', body: fd });
       if (!response.ok) throw new Error('Upload failed!');
       return (await response.json()).secure_url;
   }
 
-  // ===== BACKGROUND NEW MESSAGE LISTENER =====
+  // ===== BACKGROUND NEW MESSAGE LISTENER (CHAT ONLY) =====
   function listenAllChats() {
       if (!uData) return;
       onValue(ref(db, `peers/${uData.username}`), snap => {
           snap.forEach(c => {
-              const peer = c.key;
-              const room = c.val().room;
+              const peer = c.key; const room = c.val().room;
               if (!room) return;
               onValue(ref(db, `messages/${room}`), mSnap => {
                   if (activeRoom === room) return;
@@ -1566,10 +1632,8 @@
       document.getElementById('ed-stream').value = uData.stream;
       document.getElementById('ed-medium').value = uData.medium;
       document.getElementById('edit-profile-modal').style.display = 'flex';
-      pushNav({});
-      closeSidebar();
+      pushNav({}); closeSidebar();
   };
-  window.closeEditProfile = () => { document.getElementById('edit-profile-modal').style.display = 'none'; };
   window.updateProfile = async () => {
       if (!uData.uid || isAdmin) return alertMsg("Error", "Admin profile can't be edited.");
       uData.name = document.getElementById('ed-name').value;
@@ -1578,7 +1642,7 @@
       uData.medium = document.getElementById('ed-medium').value;
       try {
           await update(ref(db, 'users/' + auth.currentUser.uid), { name: uData.name, class: uData.class, stream: uData.stream, medium: uData.medium });
-          closeEditProfile(); populateProfileUI();
+          closeModal('edit-profile-modal'); populateProfileUI();
           alertMsg("Success", "Profile Updated!");
       } catch(e) { errHndl(e); }
   };
