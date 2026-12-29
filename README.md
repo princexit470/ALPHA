@@ -1,19 +1,15 @@
-# Alpha Portal — Security Audit Report
-
-**Date:** 2026-12-29
-**Scope:** `index.html`, `manifest.json`, `sw.js`, Supabase backend
-
-## Summary Table
+# EduApp Pro — Security Audit
 
 | # | Issue | Severity | File |
 |---|-------|----------|------|
-| 01 | Supabase anon key client me exposed | 🟠 High | `01-supabase-anon-key.md` |
-| 02 | PDF URLs public storage me | 🔴 Critical | `02-pdf-url-exposure.md` |
-| 03 | Koi authentication nahi | 🔴 Critical | `03-no-authentication.md` |
-| 04 | PDF download protection bypass | 🟠 High | `04-pdf-download-bypass.md` |
-| 05 | DevTools / inspect bypass | 🟡 Medium | `05-devtools-bypass.md` |
-| 06 | Storage bucket public | 🔴 Critical | `06-storage-bucket-public.md` |
-| 07 | Anti-copy (right-click) bypass | 🟡 Medium | `07-anti-copy-bypass.md` |
-| 08 | No rate limiting | 🟠 High | `08-no-rate-limiting.md` |
-| 09 | SW cache poisoning | 🟡 Medium | `09-sw-cache-poisoning.md` |
-| 10 | Remediation roadmap | — | `10-remediation-roadmap.md` |
+| 01 | Firebase Database Rules missing | 🔴 Critical | `01-firebase-rules.md` |
+| 02 | Supabase RLS missing | 🔴 Critical | `02-supabase-rls.md` |
+| 03 | Admin check client-side only | 🟠 High | `03-admin-check.md` |
+| 04 | Cloudinary preset public | 🟠 High | `04-cloudinary-preset.md` |
+| 05 | XSS via innerHTML | 🟠 High | `05-xss-innerhtml.md` |
+| 06 | Listener leaks (onValue) | 🟡 Medium | `06-listener-leaks.md` |
+| 07 | popstate history bug | 🟡 Medium | `07-popstate-bug.md` |
+| 08 | Username race condition | 🟡 Medium | `08-username-race.md` |
+| 09 | Remediation roadmap | — | `09-remediation.md` |
+
+**Note:** `config.js` me keys hain — ye client-side hain, chhupana possible nahi. Real security = Firebase Rules + Supabase RLS.
