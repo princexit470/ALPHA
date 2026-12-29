@@ -539,6 +539,8 @@
   let pdfObserver = null;
   let currentBlobUrl = null;
   let isAdmin = false;
+  let appInitialized = false;
+  let authHandling = false;
   let deferredPrompt = null;
   let isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
                     window.navigator.standalone === true ||
@@ -586,7 +588,12 @@
       }
       alertMsg("Error", errMsg);
   };
-  window.showAuth = (id) => { document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active')); document.getElementById(id).classList.add('active'); };
+  window.showAuth = (id) => {
+      document.getElementById('main-app').style.display = 'none';
+      document.getElementById('auth-screen').style.display = 'flex';
+      document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+  };
 
   // ===== BACK BUTTON =====
   let navStack = [];
@@ -817,27 +824,41 @@
   }
 
   // ===== AUTH =====
-  onAuthStateChanged(auth, async (user) => {
-      document.getElementById('splash-screen').style.display = 'none';
+  async function handleAuthUser(user) {
+      if (authHandling || appInitialized) return;
+      authHandling = true;
       try {
-          if (user) {
-              const isAdminUser = user.email === CFG.ADMIN_EMAIL;
-              isAdmin = isAdminUser;
-              if (isAdminUser) {
-                  uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
+          if (!user) {
+              isAdmin = false;
+              showAuth('step-login');
+              return;
+          }
+          const isAdminUser = (user.email || '').toLowerCase() === (CFG.ADMIN_EMAIL || '').toLowerCase();
+          isAdmin = isAdminUser;
+          if (isAdminUser) {
+              uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
+              initApp(uData);
+          } else {
+              const snap = await get(ref(db, 'users/' + user.uid));
+              if (snap.exists()) {
+                  uData = snap.val();
                   initApp(uData);
               } else {
-                  const snap = await get(ref(db, 'users/' + user.uid));
-                  if(snap.exists()) { uData = snap.val(); initApp(uData); }
-                  else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
+                  showAuth('step-setup');
               }
-          } else {
-              document.getElementById('auth-screen').style.display = 'flex';
           }
-      } catch(err) {
+      } catch (err) {
           console.error("Auth state error:", err);
-          document.getElementById('auth-screen').style.display = 'flex';
+          errHndl(err);
+          showAuth('step-login');
+      } finally {
+          authHandling = false;
+          document.getElementById('splash-screen').style.display = 'none';
       }
+  }
+
+  onAuthStateChanged(auth, (user) => {
+      handleAuthUser(user);
   });
 
   window.loginUser = async () => {
@@ -845,31 +866,23 @@
       if(!e||!p) return alertMsg("Error", "Enter email and password.");
       try {
           const res = await signInWithEmailAndPassword(auth, e, p);
-          if(res.user.email === CFG.ADMIN_EMAIL) {
-              isAdmin = true;
-              uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: res.user.email, uid: res.user.uid, isAdmin: true };
-              initApp(uData);
-          } else {
-              const snap = await get(ref(db, 'users/' + res.user.uid));
-              if(snap.exists()) { uData = snap.val(); initApp(uData); }
-              else showAuth('step-setup');
-          }
+          await handleAuthUser(res.user);
       } catch(er) { errHndl(er); }
   };
 
   window.registerUser = async () => {
       const e = document.getElementById('reg-email').value.trim(), p = document.getElementById('reg-pass').value;
+      if(!e||!p) return alertMsg("Error", "Enter email and password.");
       if(p.length < 6) return alertMsg("Error", "Password must be 6+ chars.");
       try {
-          await createUserWithEmailAndPassword(auth, e, p);
-          showAuth('step-setup');
+          const res = await createUserWithEmailAndPassword(auth, e, p);
+          await handleAuthUser(res.user);
       } catch(er) { errHndl(er); }
   };
 
-  // ===== PROFILE SAVE (WITH DEBUG ALERTS) =====
+  // ===== PROFILE SAVE =====
   window.saveProfile = async () => {
       try {
-          alertMsg("Debug", "Step 1: Save started");
           const n = document.getElementById('set-name').value.trim();
           const u = document.getElementById('set-user').value.toLowerCase().trim();
           const c = document.getElementById('set-class').value;
@@ -877,34 +890,29 @@
           const m = document.getElementById('set-medium').value;
 
           if(!n || !u || !c || !s || !m) return alertMsg("Error", "Fill all details.");
-          alertMsg("Debug", "Step 2: Fields = " + n + " | " + u + " | " + c + " | " + s + " | " + m);
-
           if(!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Username: 3-20 chars (a-z, 0-9, _ only — capital letters allowed nahi).");
-
           if (!auth.currentUser) return alertMsg("Error", "No current user! Login again.");
-          const uid = auth.currentUser.uid;
-          alertMsg("Debug", "Step 3: UID = " + uid);
 
+          const uid = auth.currentUser.uid;
           const snap = await get(ref(db, 'usernames/' + u));
           if(snap.exists() && snap.val() !== uid) return alertMsg("Error", "Username already taken!");
 
           const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid, feeTotal: 0, feePaid: 0 };
-          alertMsg("Debug", "Step 4: Saving users/" + uid);
           await set(ref(db, 'users/' + uid), obj);
-          alertMsg("Debug", "Step 5: Users saved! Saving username...");
           await set(ref(db, 'usernames/' + u), uid);
-          alertMsg("Debug", "Step 6: Username saved! Calling initApp...");
 
+          isAdmin = false;
           uData = obj;
           initApp(obj);
       } catch(err) {
-          console.error("saveProfile error:", err);
-          alertMsg("Error", "Code: " + (err.code || 'N/A') + "\nMsg: " + (err.message || 'Unknown'));
+          errHndl(err);
       }
   };
 
   // ===== INIT APP =====
   function initApp(data) {
+      if (appInitialized) return;
+      appInitialized = true;
       try {
           uData = data;
           currentClass = isAdmin ? '9th' : (data.class || '9th');
