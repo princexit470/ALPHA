@@ -23,6 +23,8 @@
             --card-bg: #fff;
             --nav-bg: #fff;
             --danger: #ff4757;
+            --success: #27ae60;
+            --warning: #f39c12;
             --border: rgba(0,0,0,0.08);
             --input-bg: #f4f7f6;
         }
@@ -58,14 +60,14 @@
         .btn:active { transform: scale(0.95); }
         .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); padding: 13px; width: 100%; border-radius: 12px; font-weight: bold; margin-top: 10px; cursor: pointer; }
         .btn-danger { background: rgba(255,71,87,0.1); color: var(--danger); border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .file-upload-box { border: 2px dashed var(--primary); padding: 15px; text-align: center; border-radius: 12px; margin: 10px 0; color: var(--primary); cursor: pointer; position: relative; font-weight: bold; }
-        .file-upload-box input { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; cursor: pointer; }
+        .btn-success { background: var(--success); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-warning { background: var(--warning); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
 
-        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal {
+        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal {
             display: none; height: 100%; flex-direction: column;
             background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100;
         }
-        #notif-modal, #settings-modal, #edit-profile-modal { z-index: 9999; }
+        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal { z-index: 9999; }
         .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; color: var(--text-color); }
         .auth-step.active { display: flex; animation: slideUp 0.4s; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
@@ -82,7 +84,6 @@
         .page-content { flex: 1; overflow-y: auto; padding: 15px; display: none; color: var(--text-color); }
         .page-content.active { display: block; animation: slideUp 0.3s; }
 
-        /* ===== SIDEBAR + OVERLAY (fix: bahar click pe close) ===== */
         #sidebar-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
         #sidebar-overlay.active { opacity: 1; pointer-events: auto; }
         #sidebar { position: absolute; top: 0; left: -300px; width: 280px; height: 100%; background: var(--card-bg); box-shadow: 5px 0 30px rgba(0,0,0,0.3); transition: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); z-index: 200; padding: 60px 20px; overflow-y: auto; }
@@ -120,27 +121,16 @@
         .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; }
         .chat-input-bar input { background: var(--input-bg); color: var(--text-color); margin: 0; }
 
-        /* ===== ADMIN (same UI as user, just edit buttons) ===== */
-        .admin-edit-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+        .admin-edit-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
         .admin-edit-btn { background: var(--primary); color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
         .admin-edit-btn.danger { background: var(--danger); }
-        .admin-inline-input { padding: 8px; font-size: 13px; margin: 4px 0; }
+        .admin-edit-btn.success { background: var(--success); }
 
-        /* ===== CLASS SWITCHER ===== */
-        .class-switcher {
-            display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px 0;
-            scrollbar-width: none; flex-shrink: 0;
-        }
+        .class-switcher { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px 0; scrollbar-width: none; flex-shrink: 0; }
         .class-switcher::-webkit-scrollbar { display: none; }
-        .class-chip {
-            flex: 0 0 auto; padding: 8px 16px; border-radius: 20px;
-            background: var(--card-bg); border: 1px solid var(--border);
-            color: var(--text-color); font-weight: bold; font-size: 13px; cursor: pointer;
-            transition: 0.2s;
-        }
+        .class-chip { flex: 0 0 auto; padding: 8px 16px; border-radius: 20px; background: var(--card-bg); border: 1px solid var(--border); color: var(--text-color); font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s; }
         .class-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
 
-        /* ===== SUGGESTIONS ===== */
         .suggestion-row { display: flex; align-items: center; padding: 12px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; color: var(--text-color); }
         .suggestion-row .s-info { flex: 1; min-width: 0; }
         .suggestion-row .s-info b { display: block; font-size: 14px; }
@@ -148,7 +138,6 @@
         .suggestion-btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
         .suggestion-btn:active { transform: scale(0.95); }
 
-        /* ===== PDF VIEWER ===== */
         #pdf-viewer { position: fixed; inset: 0; z-index: 99999; background: #0f172a; display: none; flex-direction: column; }
         #pdf-viewer.active { display: flex; }
         #pdf-topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1e293b; border-bottom: 1px solid #334155; }
@@ -167,7 +156,6 @@
         .pdf-title { font-weight: 600; font-size: 14px; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pdf-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
-        /* ===== NOTIFICATION POPUP ===== */
         #notif-popup { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); color: var(--text-color); padding: 14px 20px; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); z-index: 100001; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); max-width: 90%; border: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
         #notif-popup.show { transform: translateX(-50%) translateY(0); }
         #notif-popup .n-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
@@ -175,7 +163,19 @@
         #notif-popup .n-body b { display: block; font-size: 14px; margin-bottom: 2px; }
         #notif-popup .n-body span { font-size: 12px; color: var(--text-muted); }
 
-        .install-hidden { display: none !important; }
+        /* ===== USER DETAIL / ADMIN FORM ===== */
+        .detail-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { color: var(--text-muted); }
+        .detail-value { font-weight: bold; color: var(--text-color); }
+        .fee-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .fee-paid { background: rgba(39,174,96,0.15); color: var(--success); }
+        .fee-pending { background: rgba(255,71,87,0.15); color: var(--danger); }
+        .fee-partial { background: rgba(243,156,18,0.15); color: var(--warning); }
+
+        .form-label { font-size: 13px; font-weight: bold; color: var(--text-color); margin-top: 10px; display: block; }
+        .form-actions { display: flex; gap: 10px; margin-top: 15px; }
+        .form-actions .btn { margin-top: 0; }
     </style>
 </head>
 <body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
@@ -210,6 +210,12 @@
             <h3>Notifications</h3> <div style="width:20px;"></div>
         </header>
         <div style="flex:1; overflow-y:auto; padding:15px; color:var(--text-color);" id="notif-list-ui"></div>
+        <div id="admin-notif-form" style="padding:15px; border-top:1px solid var(--border); display:none;">
+            <h4 style="margin-bottom:8px; color:var(--primary);">Send Notification</h4>
+            <input type="text" id="notif-title" placeholder="Title">
+            <textarea id="notif-msg" placeholder="Message..." style="height:70px;"></textarea>
+            <button class="btn" onclick="sendAdminNotification()">Send to All</button>
+        </div>
     </div>
 
     <div id="settings-modal">
@@ -233,6 +239,16 @@
         </div>
     </div>
 
+    <div id="user-detail-modal">
+        <header><i class="fa-solid fa-arrow-left" onclick="closeUserDetail()"></i> <h3>Student Details</h3> <div style="width:20px;"></div></header>
+        <div style="flex:1; overflow-y:auto; padding:20px;" id="user-detail-body"></div>
+    </div>
+
+    <div id="admin-form-modal">
+        <header><i class="fa-solid fa-arrow-left" onclick="closeAdminForm()"></i> <h3 id="admin-form-title">Add</h3> <div style="width:20px;"></div></header>
+        <div style="flex:1; overflow-y:auto; padding:20px;" id="admin-form-body"></div>
+    </div>
+
     <div id="auth-screen">
         <div class="auth-step active" id="step-login">
             <center><i class="fa-solid fa-shield-halved fa-4x" style="color:var(--primary); margin-bottom:15px;"></i></center>
@@ -243,7 +259,6 @@
             <button class="btn" onclick="loginUser()">Login Securely</button>
             <button class="btn-outline" onclick="showAuth('step-signup')">Create New Account</button>
         </div>
-
         <div class="auth-step" id="step-signup">
             <h2 style="color:var(--text-color);">Sign Up</h2>
             <p style="color:var(--text-muted); margin-bottom:20px;">Join the secure platform.</p>
@@ -252,7 +267,6 @@
             <button class="btn" onclick="registerUser()">Register</button>
             <p style="margin-top:20px; text-align:center; color:var(--primary); font-weight:bold; cursor:pointer;" onclick="showAuth('step-login')">Back to Login</p>
         </div>
-
         <div class="auth-step" id="step-setup">
             <h2 style="color:var(--text-color);">Profile Setup</h2>
             <input type="text" id="set-name" placeholder="Full Name">
@@ -278,7 +292,6 @@
         </div>
     </div>
 
-    <!-- ===== MAIN APP (same for user & admin; admin sees edit buttons) ===== -->
     <div id="main-app">
         <header>
             <i class="fa-solid fa-bars-staggered" onclick="openSidebar()"></i>
@@ -322,15 +335,16 @@
 
             <h4 style="margin: 20px 0 10px; color: var(--text-color);">Next Live Class</h4>
             <div id="ui-next-batch"></div>
+            <div id="ui-admin-edit-batches-home"></div>
         </div>
 
         <div class="page-content" id="page-batch">
             <h3 style="color:var(--text-color);">Batch Timetable</h3>
+            <div class="admin-edit-bar" id="ui-admin-batches-bar"></div>
             <div class="card">
                 <h4 style="color:var(--primary); margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">Schedule</h4>
                 <div style="display:flex; flex-direction:column; gap:8px;" id="ui-batches"></div>
             </div>
-            <div id="ui-admin-edit-batches"></div>
         </div>
 
         <div class="page-content" id="page-notes">
@@ -344,8 +358,11 @@
 
         <div class="page-content" id="page-community">
             <h3 style="color:var(--text-color); margin-bottom:12px;">Classmates</h3>
-            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">💡 Suggestions for you</h4>
-            <div id="ui-suggestions" style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;"></div>
+            <input type="text" id="search-peer" placeholder="🔍 Search username..." oninput="onSearchPeer()" style="margin-bottom:12px;">
+            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">💡 Suggestions</h4>
+            <div id="ui-suggestions" style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
+                <p style="color:var(--text-muted); font-size:13px;">Search karo kisi ko — suggestions yahan aayenge.</p>
+            </div>
             <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">My Chats</h4>
             <div id="ui-peers" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
@@ -406,7 +423,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getDatabase, ref, set, get, push, remove, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, set, get, push, remove, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const CFG = window.ALPHA_CONFIG;
   const app = initializeApp(CFG.FIREBASE_CONFIG);
@@ -434,11 +451,9 @@
   const installMenuItem = document.getElementById('install-menu-item');
   const usersMenuItem = document.getElementById('users-menu-item');
 
-  // ===== THEME =====
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
 
-  // ===== ALERT =====
   window.alertMsg = (title, msg) => {
       document.getElementById('alert-title').innerText = title;
       document.getElementById('alert-msg').innerText = msg;
@@ -456,7 +471,7 @@
   };
   window.showAuth = (id) => { document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active')); document.getElementById(id).classList.add('active'); };
 
-  // ===== PWA INSTALL =====
+  // ===== PWA =====
   window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
@@ -481,39 +496,28 @@
           alertMsg("Install App", msg);
       }
   };
-  if (!isInstalled) {
-      setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
-  }
+  if (!isInstalled) setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
   if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
           navigator.serviceWorker.register('sw.js').catch(err => console.error('SW err:', err));
       });
   }
 
-  // ===== NOTIFICATION PERMISSION =====
+  // ===== NOTIFICATIONS =====
   async function requestNotificationPermission() {
       if (!('Notification' in window)) return;
       if (Notification.permission === 'default') {
-          try {
-              const perm = await Notification.requestPermission();
-              if (perm === 'granted') {
-                  alertMsg("Notifications On", "Aapko naye notifications milenge.");
-              }
-          } catch(e) { console.warn(e); }
+          try { await Notification.requestPermission(); } catch(e) {}
       }
   }
   function showNotification(title, body) {
-      // In-app popup
       const popup = document.getElementById('notif-popup');
       document.getElementById('notif-popup-title').innerText = title;
       document.getElementById('notif-popup-msg').innerText = body;
       popup.classList.add('show');
       setTimeout(() => popup.classList.remove('show'), 4000);
-      // Browser notification (ring)
       if ('Notification' in window && Notification.permission === 'granted') {
-          try {
-              new Notification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'alpha-notif' });
-          } catch(e) { console.warn(e); }
+          try { new Notification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'alpha-notif' }); } catch(e) {}
       }
   }
 
@@ -523,23 +527,13 @@
       const isDark = document.body.classList.contains('dark-mode');
       localStorage.setItem('alpha-dark-mode', isDark ? '1' : '0');
   };
-  if (localStorage.getItem('alpha-dark-mode') === '1') {
-      document.body.classList.add('dark-mode');
-  }
+  if (localStorage.getItem('alpha-dark-mode') === '1') document.body.classList.add('dark-mode');
 
-  // ===== SHARE =====
   window.shareApp = async () => {
-      if (navigator.share) {
-          try {
-              await navigator.share({ title: 'Alpha', text: 'Join Alpha!', url: location.href });
-          } catch(e) {}
-      } else {
-          try { await navigator.clipboard.writeText(location.href); alertMsg("Share", "Link copied!"); }
-          catch(e) { alertMsg("Share", location.href); }
-      }
+      if (navigator.share) { try { await navigator.share({ title: 'Alpha', text: 'Join Alpha!', url: location.href }); } catch(e) {} }
+      else { try { await navigator.clipboard.writeText(location.href); alertMsg("Share", "Link copied!"); } catch(e) { alertMsg("Share", location.href); } }
   };
 
-  // ===== ESCAPE HTML =====
   function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -556,7 +550,7 @@
       document.getElementById('sidebar-overlay').classList.remove('active');
   };
 
-  // ===== LOGIN =====
+  // ===== AUTH =====
   let isAppInitialized = false;
   onAuthStateChanged(auth, async (user) => {
       if(!isAppInitialized) {
@@ -565,17 +559,7 @@
               const isAdminUser = user.email === CFG.ADMIN_EMAIL;
               isAdmin = isAdminUser;
               if (isAdminUser) {
-                  // Admin: same UI, but extra edit buttons
-                  uData = {
-                      name: 'Admin',
-                      username: 'admin',
-                      class: '12th',
-                      stream: 'Science (PCM)',
-                      medium: 'English',
-                      email: user.email,
-                      uid: user.uid,
-                      isAdmin: true
-                  };
+                  uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
                   initApp(uData);
               } else {
                   const snap = await get(ref(db, 'users/' + user.uid));
@@ -618,7 +602,7 @@
       if(!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Username: 3-20 chars, a-z, 0-9, _ only.");
       const snap = await get(ref(db, 'usernames/'+u));
       if(snap.exists()) return alertMsg("Error", "Username already taken!");
-      const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid: auth.currentUser.uid };
+      const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid: auth.currentUser.uid, feeTotal: 0, feePaid: 0 };
       try {
           await set(ref(db, 'users/' + auth.currentUser.uid), obj);
           await set(ref(db, 'usernames/' + u), auth.currentUser.uid);
@@ -627,12 +611,12 @@
       } catch(er) { errHndl(er); }
   };
 
-  // ===== INIT APP =====
+  // ===== INIT =====
   function initApp(data) {
       uData = data;
+      currentClass = data.class || '9th';
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('main-app').style.display = 'flex';
-      document.getElementById('head-title').innerText = 'Alpha';
       populateProfileUI();
       setupAdminUI();
       requestNotificationPermission();
@@ -644,71 +628,260 @@
       initNotificationSystem();
       initCommunity();
       renderClassSwitcher();
-      if (isAdmin) usersMenuItem.style.display = 'flex';
-      else usersMenuItem.style.display = 'none';
+      usersMenuItem.style.display = isAdmin ? 'flex' : 'none';
   }
 
   function setupAdminUI() {
-      // Admin edit buttons
-      if (isAdmin) {
-          // Banner edit
-          document.getElementById('ui-admin-edit-banner').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminUpload('banners')">＋ Add Banner</button></div>`;
-          // Toppers
-          document.getElementById('ui-admin-edit-toppers').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminUpload('toppers')">＋ Add Topper</button></div>`;
-          // Batches
-          document.getElementById('ui-admin-edit-batches').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminUpload('batches')">＋ Add Batch</button></div>`;
-          // Notes
-          document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminUpload('notes')">＋ Note</button> <button class="admin-edit-btn" onclick="openAdminUpload('pdfs')">＋ PDF</button>`;
-      }
+      if (!isAdmin) return;
+      document.getElementById('ui-admin-edit-banner').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminForm('banner')">＋ Add Banner</button></div>`;
+      document.getElementById('ui-admin-edit-toppers').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminForm('topper')">＋ Add Topper</button></div>`;
+      document.getElementById('ui-admin-edit-batches-home').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminForm('batch')">＋ Add Live Class</button></div>`;
+      document.getElementById('ui-admin-batches-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('batch')">＋ Add Live Class</button>`;
+      document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('note')">＋ Note</button> <button class="admin-edit-btn" onclick="openAdminForm('pdf')">＋ PDF</button>`;
   }
 
-  // ===== ADMIN UPLOAD MODAL (inline via prompt) =====
-  window.openAdminUpload = (type) => {
+  // ===== ADMIN FORM MODAL =====
+  window.openAdminForm = (type) => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
-      if (type === 'banners') {
-          const title = prompt("Banner Title:");
-          if (!title) return;
-          const sub = prompt("Subtitle:") || '';
-          const url = prompt("Image URL (or upload via Cloudinary):");
-          if (!url) return;
-          push(ref(db, 'banners'), { title, sub, url, ts: Date.now() }).then(() => alertMsg("Success", "Banner added!"));
-      } else if (type === 'toppers') {
-          const name = prompt("Student Name:"); if (!name) return;
-          const score = prompt("Score (e.g. 98%):"); if (!score) return;
-          const url = prompt("Photo URL:"); if (!url) return;
-          push(ref(db, 'toppers'), { name, score, url, ts: Date.now() }).then(() => alertMsg("Success", "Topper added!"));
-      } else if (type === 'batches') {
-          const time = prompt("Time (e.g. 10:00 AM):"); if (!time) return;
-          const sub = prompt("Subject/Batch:"); if (!sub) return;
-          const link = prompt("Live Link:") || '';
-          push(ref(db, 'batches'), { time, sub, link, ts: Date.now() }).then(() => alertMsg("Success", "Batch added!"));
-      } else if (type === 'notes') {
-          const title = prompt("Note Title:"); if (!title) return;
-          const sub = prompt("Subject (Physics/Chemistry/Maths/English):") || 'General';
-          const url = prompt("PDF URL:"); if (!url) return;
-          push(ref(db, 'notes'), { title, sub, url, ts: Date.now() }).then(() => alertMsg("Success", "Note added!"));
-      } else if (type === 'pdfs') {
-          const title = prompt("PDF Title:"); if (!title) return;
-          const folder = prompt("Folder (e.g. Physics):") || 'General';
-          const url = prompt("PDF URL (Supabase/Drive):"); if (!url) return;
-          push(ref(db, 'supabase_pdfs'), { title, folder, url, ts: Date.now(), uploadedBy: auth.currentUser.email }).then(() => alertMsg("Success", "PDF added!"));
+      const modal = document.getElementById('admin-form-modal');
+      const titleEl = document.getElementById('admin-form-title');
+      const bodyEl = document.getElementById('admin-form-body');
+      const titles = { banner: 'Add Banner', topper: 'Add Topper', batch: 'Add Live Class', note: 'Add Note', pdf: 'Add PDF' };
+      titleEl.innerText = titles[type] || 'Add';
+
+      let formHtml = '';
+      if (type === 'banner') {
+          formHtml = `
+              <label class="form-label">Banner Title</label>
+              <input type="text" id="f-banner-title" placeholder="Title">
+              <label class="form-label">Subtitle</label>
+              <input type="text" id="f-banner-sub" placeholder="Subtitle">
+              <label class="form-label">Image URL</label>
+              <input type="text" id="f-banner-url" placeholder="https://...">
+              <button class="btn" onclick="submitAdminForm('banner')">Add Banner</button>`;
+      } else if (type === 'topper') {
+          formHtml = `
+              <label class="form-label">Student Name</label>
+              <input type="text" id="f-top-name" placeholder="Name">
+              <label class="form-label">Score</label>
+              <input type="text" id="f-top-score" placeholder="98%">
+              <label class="form-label">Photo URL</label>
+              <input type="text" id="f-top-url" placeholder="https://...">
+              <button class="btn" onclick="submitAdminForm('topper')">Add Topper</button>`;
+      } else if (type === 'batch') {
+          formHtml = `
+              <label class="form-label">Time</label>
+              <input type="text" id="f-batch-time" placeholder="10:00 AM">
+              <label class="form-label">Subject / Batch Name</label>
+              <input type="text" id="f-batch-sub" placeholder="Physics">
+              <label class="form-label">Live Class Link</label>
+              <input type="text" id="f-batch-link" placeholder="https://zoom.us/...">
+              <label class="form-label">Class</label>
+              <select id="f-batch-class"><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
+              <button class="btn" onclick="submitAdminForm('batch')">Add Live Class</button>`;
+      } else if (type === 'note') {
+          formHtml = `
+              <label class="form-label">Title</label>
+              <input type="text" id="f-note-title" placeholder="Note Title">
+              <label class="form-label">Subject</label>
+              <select id="f-note-sub"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>English</option></select>
+              <label class="form-label">PDF URL</label>
+              <input type="text" id="f-note-url" placeholder="https://...">
+              <button class="btn" onclick="submitAdminForm('note')">Add Note</button>`;
+      } else if (type === 'pdf') {
+          formHtml = `
+              <label class="form-label">Title</label>
+              <input type="text" id="f-pdf-title" placeholder="PDF Title">
+              <label class="form-label">Folder</label>
+              <input type="text" id="f-pdf-folder" placeholder="Physics">
+              <label class="form-label">PDF URL</label>
+              <input type="text" id="f-pdf-url" placeholder="https://...">
+              <label class="form-label">Class</label>
+              <select id="f-pdf-class"><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
+              <button class="btn" onclick="submitAdminForm('pdf')">Add PDF</button>`;
       }
+      bodyEl.innerHTML = formHtml;
+      modal.style.display = 'flex';
+  };
+  window.closeAdminForm = () => { document.getElementById('admin-form-modal').style.display = 'none'; };
+
+  window.submitAdminForm = async (type) => {
+      try {
+          if (type === 'banner') {
+              const title = document.getElementById('f-banner-title').value.trim();
+              const sub = document.getElementById('f-banner-sub').value.trim();
+              const url = document.getElementById('f-banner-url').value.trim();
+              if (!title || !url) return alertMsg("Error", "Title & URL required.");
+              await push(ref(db, 'banners'), { title, sub, url, ts: Date.now() });
+          } else if (type === 'topper') {
+              const name = document.getElementById('f-top-name').value.trim();
+              const score = document.getElementById('f-top-score').value.trim();
+              const url = document.getElementById('f-top-url').value.trim();
+              if (!name || !url) return alertMsg("Error", "Name & URL required.");
+              await push(ref(db, 'toppers'), { name, score, url, ts: Date.now() });
+          } else if (type === 'batch') {
+              const time = document.getElementById('f-batch-time').value.trim();
+              const sub = document.getElementById('f-batch-sub').value.trim();
+              const link = document.getElementById('f-batch-link').value.trim();
+              const cls = document.getElementById('f-batch-class').value;
+              if (!time || !sub) return alertMsg("Error", "Time & Subject required.");
+              await push(ref(db, 'batches'), { time, sub, link, class: cls, ts: Date.now() });
+          } else if (type === 'note') {
+              const title = document.getElementById('f-note-title').value.trim();
+              const sub = document.getElementById('f-note-sub').value;
+              const url = document.getElementById('f-note-url').value.trim();
+              if (!title || !url) return alertMsg("Error", "Title & URL required.");
+              await push(ref(db, 'notes'), { title, sub, url, ts: Date.now() });
+          } else if (type === 'pdf') {
+              const title = document.getElementById('f-pdf-title').value.trim();
+              const folder = document.getElementById('f-pdf-folder').value.trim() || 'General';
+              const url = document.getElementById('f-pdf-url').value.trim();
+              const cls = document.getElementById('f-pdf-class').value;
+              if (!title || !url) return alertMsg("Error", "Title & URL required.");
+              await push(ref(db, 'supabase_pdfs'), { title, folder, url, class: cls, ts: Date.now(), uploadedBy: auth.currentUser.email });
+          }
+          closeAdminForm();
+          alertMsg("Success", "Added successfully!");
+      } catch(e) { errHndl(e); }
   };
 
-  // ===== ADMIN: users list =====
+  // ===== USERS LIST (Admin) =====
   window.openUsersList = () => {
-      if (!isAdmin) return;
+      if (!isAdmin) return alertMsg("Error", "Admin only.");
       closeSidebar();
       navTo('profile', document.querySelectorAll('.nav-item')[4]);
-      // Simple list in profile page? Better: alert with usernames
+      // Show users list in profile page
+      const body = document.getElementById('user-detail-body');
+      // Instead use a dedicated approach: show list via modal
+      document.getElementById('user-detail-modal').style.display = 'flex';
+      document.getElementById('user-detail-body').innerHTML = '<p style="color:var(--text-muted);">Loading users...</p>';
       onValue(ref(db, 'users'), snap => {
-          let list = [];
-          snap.forEach(c => { let u = c.val(); if(u && u.username) list.push(`@${u.username} (${u.name}, ${u.class})`); });
-          alertMsg("All Users (" + list.length + ")", list.join('\n') || 'No users');
+          const listEl = document.getElementById('user-detail-body');
+          listEl.innerHTML = '';
+          let count = 0;
+          snap.forEach(c => {
+              const u = c.val();
+              if (!u || !u.username) return;
+              count++;
+              const pending = (u.feeTotal || 0) - (u.feePaid || 0);
+              const feeBadge = pending > 0 ? `<span class="fee-badge fee-pending">₹${pending} due</span>` : `<span class="fee-badge fee-paid">Paid</span>`;
+              listEl.innerHTML += `
+                  <div class="chat-row" onclick="openUserDetail('${escapeHtml(u.username)}')" style="margin-bottom:10px;">
+                      <div class="avatar-circle">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
+                      <div style="flex:1;">
+                          <b style="color:var(--text-color);">${escapeHtml(u.name)}</b>
+                          <div style="font-size:12px; color:var(--text-muted);">@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</div>
+                      </div>
+                      ${feeBadge}
+                  </div>`;
+          });
+          if (count === 0) listEl.innerHTML = '<p style="color:var(--text-muted);">No users yet.</p>';
       }, { onlyOnce: true });
   };
 
-  // ===== PROFILE UI =====
+  window.openUserDetail = async (username) => {
+      if (!isAdmin) return;
+      const snap = await get(ref(db, 'usernames/' + username));
+      if (!snap.exists()) return alertMsg("Error", "User not found.");
+      const uid = snap.val();
+      const userSnap = await get(ref(db, 'users/' + uid));
+      if (!userSnap.exists()) return alertMsg("Error", "User data missing.");
+      const u = userSnap.val();
+      const pending = (u.feeTotal || 0) - (u.feePaid || 0);
+      const body = document.getElementById('user-detail-body');
+      body.innerHTML = `
+          <div style="text-align:center; margin-bottom:20px;">
+              <div class="avatar-circle" style="width:80px; height:80px; font-size:36px; margin:0 auto 10px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
+              <h3 style="color:var(--text-color);">${escapeHtml(u.name)}</h3>
+              <p style="color:var(--primary); font-weight:bold;">@${escapeHtml(u.username)}</p>
+          </div>
+          <div class="card">
+              <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${escapeHtml(u.email || '-')}</span></div>
+              <div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(u.class || '-')}</span></div>
+              <div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(u.stream || '-')}</span></div>
+              <div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(u.medium || '-')}</span></div>
+              <div class="detail-row"><span class="detail-label">Fee Total</span><span class="detail-value">₹${u.feeTotal || 0}</span></div>
+              <div class="detail-row"><span class="detail-label">Fee Paid</span><span class="detail-value">₹${u.feePaid || 0}</span></div>
+              <div class="detail-row"><span class="detail-label">Pending</span><span class="detail-value" style="color:${pending > 0 ? 'var(--danger)' : 'var(--success)'};">₹${pending}</span></div>
+          </div>
+          <h4 style="margin:15px 0 10px; color:var(--primary);">Update Fee</h4>
+          <div class="card">
+              <label class="form-label">Total Fee (₹)</label>
+              <input type="number" id="fee-total" value="${u.feeTotal || 0}">
+              <label class="form-label">Paid Fee (₹)</label>
+              <input type="number" id="fee-paid" value="${u.feePaid || 0}">
+              <button class="btn" onclick="updateUserFee('${escapeHtml(uid)}')">Save Fee</button>
+          </div>
+          <h4 style="margin:15px 0 10px; color:var(--primary);">Send Notification to ${escapeHtml(u.name)}</h4>
+          <div class="card">
+              <label class="form-label">Title</label>
+              <input type="text" id="user-notif-title" placeholder="Notification Title">
+              <label class="form-label">Message</label>
+              <textarea id="user-notif-msg" placeholder="Message..." style="height:70px;"></textarea>
+              <button class="btn" onclick="sendUserNotification('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Send Notification</button>
+              ${pending > 0 ? `<button class="btn-warning" style="width:100%; margin-top:10px;" onclick="sendFeeReminder('${escapeHtml(uid)}', '${escapeHtml(u.username)}', ${pending})">Send Fee Reminder (₹${pending} due)</button>` : ''}
+          </div>
+          <button class="btn-danger" style="width:100%; margin-top:10px;" onclick="blockUser('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Block User</button>
+      `;
+  };
+  window.closeUserDetail = () => { document.getElementById('user-detail-modal').style.display = 'none'; };
+
+  window.updateUserFee = async (uid) => {
+      const total = Number(document.getElementById('fee-total').value) || 0;
+      const paid = Number(document.getElementById('fee-paid').value) || 0;
+      try {
+          await update(ref(db, 'users/' + uid), { feeTotal: total, feePaid: paid });
+          alertMsg("Success", "Fee updated!");
+      } catch(e) { errHndl(e); }
+  };
+
+  window.sendUserNotification = async (uid, username) => {
+      const title = document.getElementById('user-notif-title').value.trim();
+      const msg = document.getElementById('user-notif-msg').value.trim();
+      if (!title || !msg) return alertMsg("Error", "Title & Message required.");
+      try {
+          await push(ref(db, `user_notifications/${uid}`), { title, msg, ts: Date.now() });
+          alertMsg("Sent", "Notification sent to @" + username);
+          document.getElementById('user-notif-title').value = '';
+          document.getElementById('user-notif-msg').value = '';
+      } catch(e) { errHndl(e); }
+  };
+
+  window.sendFeeReminder = async (uid, username, pending) => {
+      try {
+          await push(ref(db, `user_notifications/${uid}`), {
+              title: 'Fee Reminder',
+              msg: `Aapki fee ₹${pending} pending hai. Kripya jaldi jama karein.`,
+              ts: Date.now()
+          });
+          alertMsg("Sent", "Fee reminder sent to @" + username);
+      } catch(e) { errHndl(e); }
+  };
+
+  window.blockUser = async (uid, username) => {
+      if (!confirm(`Block @${username}?`)) return;
+      try {
+          await remove(ref(db, 'users/' + uid));
+          await remove(ref(db, 'usernames/' + username));
+          alertMsg("Blocked", "@" + username + " blocked.");
+          closeUserDetail();
+      } catch(e) { errHndl(e); }
+  };
+
+  // ===== ADMIN NOTIFICATION (global) =====
+  window.sendAdminNotification = async () => {
+      const t = document.getElementById('notif-title').value.trim();
+      const m = document.getElementById('notif-msg').value.trim();
+      if (!t || !m) return alertMsg("Error", "Title & Message required.");
+      try {
+          await push(ref(db, 'notifications'), { title: t, msg: m, ts: Date.now() });
+          alertMsg("Sent", "Global notification sent!");
+          document.getElementById('notif-title').value = '';
+          document.getElementById('notif-msg').value = '';
+      } catch(e) { errHndl(e); }
+  };
+
+  // ===== PROFILE =====
   function populateProfileUI() {
       if(!uData) return;
       document.getElementById('side-name').innerText = uData.name;
@@ -721,7 +894,7 @@
       document.getElementById('prof-medium').innerText = uData.medium;
   }
 
-  // ===== CLASS SWITCHER (home page) =====
+  // ===== CLASS SWITCH =====
   const CLASSES = ['9th', '10th', '11th', '12th', 'Dropper'];
   function renderClassSwitcher() {
       const el = document.getElementById('ui-class-switcher');
@@ -741,7 +914,7 @@
       initCommunity();
   }
 
-  // ===== BANNERS =====
+  // ===== DATA LOADERS =====
   function loadBanners() {
       onValue(ref(db, 'banners'), snap => {
           const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
@@ -775,6 +948,7 @@
           let first = null;
           snap.forEach(c => {
               let b = c.val();
+              if (b.class && b.class !== currentClass) return;
               if (!first) first = b;
               d.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="joinBatch('${escapeHtml(b.link||'')}')"><span style="color:var(--text-muted);">${escapeHtml(b.time)}</span><span style="color:var(--primary); font-weight:bold;">${escapeHtml(b.sub)}</span></div>`;
           });
@@ -790,7 +964,7 @@
           const d = document.getElementById('ui-notes'); d.innerHTML = '';
           snap.forEach(c => {
               let n = c.val();
-              if (n.class && n.class !== currentClass) return; // filter by class if set
+              if (n.class && n.class !== currentClass) return;
               d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div><i class="fa-solid fa-download" style="color:var(--primary); font-size:24px;"></i></div>`;
           });
           if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted);">No notes yet.</p>';
@@ -899,7 +1073,7 @@
       if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
   };
 
-  // ===== NOTIFICATIONS (with sound/ring) =====
+  // ===== NOTIFICATIONS =====
   function initNotificationSystem() {
       onValue(ref(db, 'notifications'), snap => {
           allNotifs = [];
@@ -914,6 +1088,19 @@
               localStorage.setItem('lastSeenNotif', String(n.ts));
           }
       });
+      // User-specific notifications
+      if (uData && uData.uid) {
+          onValue(ref(db, `user_notifications/${uData.uid}`), snap => {
+              snap.forEach(c => {
+                  const n = c.val();
+                  const seenKey = 'seenUserNotif_' + c.key;
+                  if (!localStorage.getItem(seenKey)) {
+                      showNotification(n.title || 'Notification', n.msg || '');
+                      localStorage.setItem(seenKey, '1');
+                  }
+              });
+          });
+      }
   }
   window.openNotifModal = () => {
       const listUI = document.getElementById('notif-list-ui');
@@ -930,44 +1117,49 @@
               </div>`;
           });
       }
+      // Admin: show send form
+      const adminForm = document.getElementById('admin-notif-form');
+      if (isAdmin) adminForm.style.display = 'block';
+      else adminForm.style.display = 'none';
       document.getElementById('notif-modal').style.display = 'flex';
       document.getElementById('bell-dot').style.display = 'none';
       if (allNotifs.length > 0) localStorage.setItem('lastSeenNotif', String(allNotifs[0].ts));
   };
 
-  // ===== COMMUNITY (Suggestion based, no request/confirm) =====
-  function initCommunity() {
-      // Load all users of same class → show as suggestions (excluding self and existing chats)
+  // ===== COMMUNITY (Search-based suggestions) =====
+  window.onSearchPeer = () => {
+      const q = document.getElementById('search-peer').value.toLowerCase().trim();
+      const sDiv = document.getElementById('ui-suggestions');
+      if (!q) {
+          sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Search karo kisi ko — suggestions yahan aayenge.</p>';
+          return;
+      }
       onValue(ref(db, 'users'), snap => {
-          const sDiv = document.getElementById('ui-suggestions');
           sDiv.innerHTML = '';
-          let existingPeers = new Set();
-          // Read current peers
-          get(ref(db, `peers/${uData.username}`)).then(peerSnap => {
-              peerSnap.forEach(c => existingPeers.add(c.key));
-              let suggestions = [];
-              snap.forEach(c => {
-                  const u = c.val();
-                  if (!u || !u.username) return;
-                  if (u.username === uData.username) return;
-                  if (u.class !== currentClass) return;
-                  if (existingPeers.has(u.username)) return;
-                  suggestions.push(u);
-              });
-              if (suggestions.length === 0) {
-                  sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No classmates to suggest yet.</p>';
-              } else {
-                  suggestions.forEach(u => {
-                      sDiv.innerHTML += `<div class="suggestion-row">
-                          <div class="avatar-circle" style="width:40px; height:40px; font-size:16px; margin-right:12px;">${escapeHtml(u.name[0].toUpperCase())}</div>
-                          <div class="s-info"><b>${escapeHtml(u.name)}</b><small>@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</small></div>
-                          <button class="suggestion-btn" onclick="startChatWith('${escapeHtml(u.username)}')">Chat</button>
-                      </div>`;
-                  });
+          let found = [];
+          snap.forEach(c => {
+              const u = c.val();
+              if (!u || !u.username) return;
+              if (u.username === uData.username) return;
+              if (u.username.toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q)) {
+                  found.push(u);
               }
           });
-      });
-      // Load existing peers (chat list)
+          if (found.length === 0) {
+              sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Koi user nahi mila.</p>';
+          } else {
+              found.slice(0, 10).forEach(u => {
+                  sDiv.innerHTML += `<div class="suggestion-row">
+                      <div class="avatar-circle" style="width:40px; height:40px; font-size:16px; margin-right:12px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div>
+                      <div class="s-info"><b>${escapeHtml(u.name)}</b><small>@${escapeHtml(u.username)} · ${escapeHtml(u.class || '-')}</small></div>
+                      <button class="suggestion-btn" onclick="startChatWith('${escapeHtml(u.username)}')">Chat</button>
+                  </div>`;
+              });
+          }
+      }, { onlyOnce: true });
+  };
+
+  function initCommunity() {
       onValue(ref(db, `peers/${uData.username}`), snap => {
           const pDiv = document.getElementById('ui-peers'); pDiv.innerHTML = '';
           let count = 0;
@@ -976,7 +1168,7 @@
               let p = c.val();
               pDiv.innerHTML += `<div class="chat-row" onclick="openChat('${escapeHtml(p.room)}', '${escapeHtml(c.key)}')"><div class="avatar-circle">${escapeHtml(c.key[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(c.key)}</b></div></div>`;
           });
-          if (count === 0) pDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No active chats. Start from suggestions above.</p>';
+          if (count === 0) pDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No active chats. Search karo classmates dhundne ke liye.</p>';
       });
   }
 
@@ -1054,7 +1246,7 @@
 
   // ===== PROFILE EDIT =====
   window.openEditProfile = () => {
-      if (!uData) return;
+      if (!uData || isAdmin) return alertMsg("Info", "Admin profile can't be edited.");
       document.getElementById('ed-name').value = uData.name;
       document.getElementById('ed-user').value = uData.username;
       document.getElementById('ed-class').value = uData.class;
@@ -1071,7 +1263,7 @@
       uData.stream = document.getElementById('ed-stream').value;
       uData.medium = document.getElementById('ed-medium').value;
       try {
-          await set(ref(db, 'users/' + auth.currentUser.uid), uData);
+          await update(ref(db, 'users/' + auth.currentUser.uid), { name: uData.name, class: uData.class, stream: uData.stream, medium: uData.medium });
           closeEditProfile();
           populateProfileUI();
           alertMsg("Success", "Profile Updated!");
@@ -1089,7 +1281,6 @@
   };
   window.clearAppCache = () => { localStorage.clear(); alertMsg("Cache Cleared", "Restarting..."); setTimeout(() => location.reload(), 1500); };
 
-  // ===== NAV =====
   window.navTo = (tab, el) => {
       document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -1099,12 +1290,13 @@
       document.getElementById('head-title').innerText = t[tab];
   };
 
-  // ===== BACK BUTTON =====
   window.onpopstate = function() {
       if (document.getElementById('private-chat-window').classList.contains('open')) closeChat(false);
       else if (document.getElementById('edit-profile-modal').style.display === 'flex') closeEditProfile();
       else if (document.getElementById('notif-modal').style.display === 'flex') document.getElementById('notif-modal').style.display = 'none';
       else if (document.getElementById('settings-modal').style.display === 'flex') document.getElementById('settings-modal').style.display = 'none';
+      else if (document.getElementById('user-detail-modal').style.display === 'flex') closeUserDetail();
+      else if (document.getElementById('admin-form-modal').style.display === 'flex') closeAdminForm();
       else if (document.getElementById('sidebar').classList.contains('active')) closeSidebar();
       else if (document.getElementById('pdf-viewer').classList.contains('active')) closePDF();
   };
