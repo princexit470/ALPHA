@@ -39,7 +39,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML → network first
   if (request.headers.get('accept')?.includes('text/html')) {
     e.respondWith(
       fetch(request).then(res => {
