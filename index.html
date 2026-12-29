@@ -121,7 +121,19 @@
         .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
         .recv-wrap .bubble { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
         .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; position: relative; }
-        .chat-input-bar input { background: var(--input-bg); color: var(--text-color); margin: 0; }
+        .chat-input-bar input, .chat-input-bar textarea { background: var(--input-bg); color: var(--text-color); margin: 0; }
+
+        /* Auto-expand textarea for multi-line */
+        #chat-input {
+            resize: none;
+            min-height: 44px;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 12px 14px;
+            border-radius: 20px;
+            line-height: 1.4;
+            flex: 1;
+        }
 
         #reply-preview { display: none; padding: 8px 15px; background: var(--card-bg); border-top: 1px solid var(--border); align-items: center; gap: 10px; }
         #reply-preview.show { display: flex; }
@@ -132,6 +144,23 @@
 
         .quoted-reply { border-left: 3px solid rgba(255,255,255,0.5); padding: 4px 8px; margin-bottom: 6px; font-size: 12px; opacity: 0.85; border-radius: 4px; background: rgba(0,0,0,0.1); }
         .recv-wrap .quoted-reply { border-left-color: var(--primary); background: rgba(78,84,200,0.08); }
+
+        /* Ticks */
+        .msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 9px; opacity: 0.85; margin-top: 4px; }
+        .tick { font-size: 11px; margin-left: 3px; }
+        .tick.sent { color: rgba(255,255,255,0.7); }
+        .tick.delivered { color: rgba(255,255,255,0.85); }
+        .tick.read { color: #4fc3f7; }
+        .recv-wrap .tick { color: var(--text-muted); }
+
+        /* Upload progress inside bubble */
+        .upload-progress { margin-top: 6px; font-size: 12px; opacity: 0.9; }
+        .upload-progress .up-bar { height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+        .upload-progress .up-fill { height: 100%; background: #fff; transition: width 0.3s; }
+
+        /* Chat header notification toggle */
+        #chat-notif-toggle { font-size: 20px; cursor: pointer; color: var(--primary); padding: 0 8px; }
+        #chat-notif-toggle.off { color: var(--text-muted); opacity: 0.5; }
 
         #msg-action-menu { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; display: none; align-items: center; justify-content: center; }
         #msg-action-menu.show { display: flex; }
@@ -200,7 +229,6 @@
         .del-mini { background: rgba(255,71,87,0.12); color: var(--danger); border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: bold; }
         .install-hidden { display: none !important; }
 
-        /* File preview modal */
         #file-preview-modal { position: fixed; inset: 0; z-index: 100002; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; flex-direction: column; }
         #file-preview-modal.show { display: flex; }
         #file-preview-modal .fp-close { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.2); color: white; border: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 10; }
@@ -440,6 +468,7 @@
             <header>
                 <i class="fa-solid fa-arrow-left" onclick="closeChat()"></i>
                 <h3 id="chat-peer-name" style="flex:1; margin-left:15px;">Peer</h3>
+                <i class="fa-solid fa-bell" id="chat-notif-toggle" onclick="toggleChatNotif()" title="Toggle notifications"></i>
             </header>
             <div class="msg-flow" id="chat-msgs"></div>
             <div id="reply-preview">
@@ -449,7 +478,7 @@
             </div>
             <div class="chat-input-bar">
                 <label style="cursor:pointer; color:var(--primary); font-size:24px; padding:0 5px;"><input type="file" id="chat-file" style="display:none;" onchange="sendChatFile()"><i class="fa-solid fa-paperclip"></i></label>
-                <input type="text" id="chat-input" placeholder="Type message..." style="margin:0; padding:14px; border-radius:20px; flex:1;">
+                <textarea id="chat-input" placeholder="Type message..." rows="1"></textarea>
                 <button class="btn" style="margin:0; width:48px; height:48px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items: center; justify-content:center; font-size:18px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
@@ -487,6 +516,9 @@
   const supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
+  const MAX_FILE_MB = 4;
+  const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
+
   let uData = null;
   let activeRoom = null;
   let activePeer = null;
@@ -510,11 +542,13 @@
 
   const MSG_CACHE_KEY = 'alpha_msgs_';
   const UNREAD_KEY = 'alpha_unread_';
+  const CHAT_NOTIF_KEY = 'alpha_chat_notif_';
   let msgEditTarget = null;
   let replyTarget = null;
   let uploadQueue = [];
   let uploadSeq = 0;
   let chatPeerUnsubs = [];
+  let optimisticMsgs = {}; // roomId -> array of temp messages
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -558,7 +592,7 @@
   });
   window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; if (navStack.length > 0) navStack.pop(); };
 
-  // ===== LOCAL MESSAGE CACHE =====
+  // ===== LOCAL CACHE =====
   function getCachedMsgs(roomId) {
       try { const raw = localStorage.getItem(MSG_CACHE_KEY + roomId); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
   }
@@ -586,6 +620,31 @@
       const badge = document.getElementById('chat-badge');
       if (total > 0) { badge.style.display = 'block'; badge.textContent = total > 99 ? '99+' : total; }
       else badge.style.display = 'none';
+  }
+
+  // Chat notification toggle (per peer)
+  function isChatNotifOn(peer) {
+      try {
+          const v = localStorage.getItem(CHAT_NOTIF_KEY + uData?.username + '_' + peer);
+          return v === null ? true : v === '1';
+      } catch(e) { return true; }
+  }
+  function setChatNotifOn(peer, on) {
+      try { localStorage.setItem(CHAT_NOTIF_KEY + uData?.username + '_' + peer, on ? '1' : '0'); } catch(e) {}
+  }
+  window.toggleChatNotif = () => {
+      if (!activePeer) return;
+      const cur = isChatNotifOn(activePeer);
+      setChatNotifOn(activePeer, !cur);
+      updateChatNotifIcon();
+  };
+  function updateChatNotifIcon() {
+      const el = document.getElementById('chat-notif-toggle');
+      if (!activePeer) return;
+      const on = isChatNotifOn(activePeer);
+      el.className = 'fa-solid ' + (on ? 'fa-bell' : 'fa-bell-slash');
+      el.classList.toggle('off', !on);
+      el.title = on ? 'Notifications ON — click to turn off' : 'Notifications OFF — click to turn on';
   }
 
   // ===== PWA =====
@@ -622,10 +681,7 @@
   async function requestNotificationPermission() {
       if (!('Notification' in window)) return;
       if (Notification.permission === 'default') {
-          try {
-              const perm = await Notification.requestPermission();
-              if (perm === 'granted') console.log('Notifications granted');
-          } catch(e) {}
+          try { await Notification.requestPermission(); } catch(e) {}
       }
   }
   let audioCtx = null;
@@ -641,19 +697,20 @@
           osc.start(); osc.stop(audioCtx.currentTime + 0.3);
       } catch(e) {}
   }
-  function showNotification(title, body) {
+  function showNotification(title, body, peer) {
+      // If chat notif off for this peer, skip
+      if (peer && !isChatNotifOn(peer)) return;
       const popup = document.getElementById('notif-popup');
       document.getElementById('notif-popup-title').innerText = title;
       document.getElementById('notif-popup-msg').innerText = body;
       popup.classList.add('show');
       setTimeout(() => popup.classList.remove('show'), 4000);
-      // System notification
       if ('Notification' in window) {
           if (Notification.permission === 'granted') {
               try {
-                  const n = new Notification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'alpha-' + Date.now(), requireInteraction: false });
+                  const n = new Notification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'alpha-' + Date.now() });
                   n.onclick = () => { window.focus(); n.close(); };
-              } catch(e) { console.error('Notification error:', e); }
+              } catch(e) {}
           } else if (Notification.permission === 'default') {
               requestNotificationPermission().then(() => {
                   if (Notification.permission === 'granted') {
@@ -796,6 +853,26 @@
       updateChatBadge();
       listenAllChats();
       pushNav({});
+      setupTextareaAutoResize();
+  }
+
+  // Textarea auto-resize
+  function setupTextareaAutoResize() {
+      const ta = document.getElementById('chat-input');
+      if (!ta) return;
+      const resize = () => {
+          ta.style.height = 'auto';
+          ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+      };
+      ta.addEventListener('input', resize);
+      ta.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              sendChatMsg();
+          }
+          // Allow Shift+Enter for newline
+      });
+      resize();
   }
 
   function setupAdminUI() {
@@ -925,14 +1002,10 @@
               item.progress = pct;
               renderUploadsUI();
           });
-          item.progress = 100;
-          item.status = 'done';
-          renderUploadsUI();
+          item.progress = 100; item.status = 'done'; renderUploadsUI();
           if (onDone) await onDone(url);
       } catch(e) {
-          item.status = 'failed';
-          item.error = e.message || 'Upload failed';
-          renderUploadsUI();
+          item.status = 'failed'; item.error = e.message || 'Upload failed'; renderUploadsUI();
           if (onFail) onFail(e);
       }
   }
@@ -949,7 +1022,7 @@
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0];
                   closeAdminForm();
-                  alertMsg("Upload Started", "Background me upload ho raha hai. Sidebar → Upload Status dekho.");
+                  alertMsg("Upload Started", "Background me upload ho raha hai.");
                   startBackgroundUpload(f, 'Banner', { title, sub }, async (uploadedUrl) => {
                       await push(ref(db, 'banners'), { title, sub, url: uploadedUrl, ts: Date.now() });
                   });
@@ -1264,7 +1337,7 @@
       else alertMsg('Notice', 'No PDF attached.');
   };
 
-  // ===== IN-APP FILE PREVIEW (no external redirect) =====
+  // ===== IN-APP FILE PREVIEW =====
   window.openInApp = async (url, title) => {
       const modal = document.getElementById('file-preview-modal');
       const content = document.getElementById('file-preview-content');
@@ -1274,7 +1347,6 @@
       modal.classList.add('show');
       pushNav({});
       try {
-          // Detect type
           const lower = url.toLowerCase();
           const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$)/i.test(lower) || lower.includes('image');
           const isVideo = /\.(mp4|webm|mov|mkv)(\?|$)/i.test(lower) || lower.includes('video');
@@ -1290,31 +1362,11 @@
               modal.classList.remove('show');
               openPDFViewer(url, title);
           } else {
-              // Try to fetch as blob and preview
-              try {
-                  const res = await fetch(url);
-                  const blob = await res.blob();
-                  const blobUrl = URL.createObjectURL(blob);
-                  const blobType = blob.type || '';
-                  if (blobType.startsWith('image/')) {
-                      content.innerHTML = `<img src="${blobUrl}">`;
-                  } else if (blobType.startsWith('video/')) {
-                      content.innerHTML = `<video src="${blobUrl}" controls autoplay></video>`;
-                  } else if (blobType === 'application/pdf') {
-                      modal.classList.remove('show');
-                      openPDFViewer(blobUrl, title);
-                      return;
-                  } else {
-                      content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p><p style="font-size:12px; opacity:0.7; margin-top:5px;">Preview not available for this file type</p></div>`;
-                  }
-                  actions.innerHTML = `<button onclick="downloadFile('${blobUrl}', '${escapeHtml(title || 'file')}')">⬇ Download</button>`;
-              } catch(e) {
-                  content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p><p style="font-size:12px; opacity:0.7; margin-top:5px;">Preview not available</p></div>`;
-                  actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`;
-              }
+              content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p><p style="font-size:12px; opacity:0.7; margin-top:5px;">Preview not available</p></div>`;
+              actions.innerHTML = `<button onclick="downloadFile('${escapeHtml(url)}')">⬇ Download</button>`;
           }
       } catch(e) {
-          content.innerHTML = `<div style="color:white; text-align:center; padding:20px;">Error loading file: ${escapeHtml(e.message)}</div>`;
+          content.innerHTML = `<div style="color:white; text-align:center; padding:20px;">Error: ${escapeHtml(e.message)}</div>`;
       }
   };
   window.closeFilePreview = () => {
@@ -1325,18 +1377,12 @@
   };
   window.downloadFile = (url, name) => {
       const a = document.createElement('a');
-      a.href = url;
-      a.download = name || 'file';
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.href = url; a.download = name || 'file'; a.target = '_blank';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
   };
 
-  // ===== PDF VIEWER (in-app, no external) =====
-  window.openSupabasePDF = async (url, title) => {
-      openPDFViewer(url, title);
-  };
+  // ===== PDF VIEWER =====
+  window.openSupabasePDF = async (url, title) => { openPDFViewer(url, title); };
   async function openPDFViewer(url, title) {
       document.getElementById('pdf-title').textContent = title || 'PDF';
       document.getElementById('pdf-viewer').classList.add('active');
@@ -1511,7 +1557,7 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== CHAT (LOCAL-FIRST + REALTIME SYNC) =====
+  // ===== CHAT (LOCAL-FIRST + REALTIME + TICKS + OPTIMISTIC) =====
   window.openChat = (roomId, peerName) => {
       activeRoom = roomId; activePeer = peerName;
       document.getElementById('chat-peer-name').innerText = "@" + peerName;
@@ -1519,6 +1565,9 @@
       pushNav({});
       setUnreadCount(peerName, 0);
       cancelReply();
+      updateChatNotifIcon();
+      optimisticMsgs[roomId] = optimisticMsgs[roomId] || [];
+
       const flow = document.getElementById('chat-msgs');
       const cached = getCachedMsgs(roomId);
       if (cached && cached.length > 0) renderMessages(flow, cached, true);
@@ -1530,16 +1579,30 @@
           const msgs = [];
           snap.forEach(c => { const m = c.val(); m._key = c.key; msgs.push(m); });
           msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-          // Mark new incoming messages (not in cache)
           const cachedNow = getCachedMsgs(roomId) || [];
           const cachedKeys = new Set(cachedNow.map(m => m._key));
           msgs.forEach(m => {
-              if (!cachedKeys.has(m._key) && m.from !== uData.username) {
-                  m._isNew = true;
-              }
+              if (!cachedKeys.has(m._key) && m.from !== uData.username) m._isNew = true;
           });
-          saveCachedMsgs(roomId, msgs);
-          renderMessages(flow, msgs, false);
+          // Merge optimistic (pending uploads) that aren't in server yet
+          const serverIds = new Set(msgs.map(m => m._tempId).filter(Boolean));
+          const optimistic = (optimisticMsgs[roomId] || []).filter(o => !serverIds.has(o._tempId) && !msgs.some(m => m._tempId === o._tempId));
+          const allMsgs = [...msgs, ...optimistic].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          saveCachedMsgs(roomId, allMsgs);
+          renderMessages(flow, allMsgs, false);
+
+          // Mark incoming messages as read (if chat is open) — receiver side
+          if (activeRoom === roomId) {
+              msgs.forEach(m => {
+                  if (m.from !== uData.username && !m._readBy?.includes?.(uData.username)) {
+                      const readBy = m._readBy || [];
+                      if (!readBy.includes(uData.username)) {
+                          readBy.push(uData.username);
+                          update(ref(db, `messages/${roomId}/${m._key}`), { _readBy: readBy }).catch(()=>{});
+                      }
+                  }
+              });
+          }
       });
   };
 
@@ -1550,6 +1613,7 @@
   };
   window.closeChat = () => { closeChatSilent(); if (navStack.length > 0) navStack.pop(); };
 
+  // Render messages with ticks, progress, date separators
   function renderMessages(flow, msgs, fromCache = false) {
       flow.innerHTML = '';
       let lastDate = '';
@@ -1580,15 +1644,41 @@
           const ts = m.ts ? new Date(m.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
           const editedFlag = m.edited ? ' <small style="opacity:0.6;">(edited)</small>' : '';
           const highlight = m._isNew ? 'new-msg' : '';
+
+          // Ticks (only sender sees ticks)
+          let ticksHtml = '';
+          if (isMe) {
+              if (m._uploading) {
+                  ticksHtml = `<span class="tick sent">⏳</span>`;
+              } else {
+                  // 1 tick = sent (has _key from server)
+                  // 2 tick grey = receiver device has it (delivered)
+                  // 2 tick blue = receiver read it
+                  const readBy = m._readBy || [];
+                  const peerRead = readBy.some(u => u !== uData.username);
+                  if (peerRead) ticksHtml = `<span class="tick read">✓✓</span>`;
+                  else if (m._deliveredTo && m._deliveredTo.length > 0) ticksHtml = `<span class="tick delivered">✓✓</span>`;
+                  else if (m._key && !m._key.startsWith('local_')) ticksHtml = `<span class="tick sent">✓</span>`;
+                  else ticksHtml = `<span class="tick sent">⏳</span>`;
+              }
+          }
+
+          let uploadHtml = '';
+          if (m._uploading) {
+              uploadHtml = `<div class="upload-progress">
+                  <div>Uploading ${m._uploadPct || 0}%</div>
+                  <div class="up-bar"><div class="up-fill" style="width:${m._uploadPct || 0}%"></div></div>
+              </div>`;
+          }
+
           flow.innerHTML += `<div class="msg-wrap ${isMe?'sent-wrap':'recv-wrap'}">
-              <div class="bubble ${highlight}" data-key="${escapeHtml(m._key || '')}" data-ts="${m.ts || 0}" data-from="${escapeHtml(m.from || '')}" data-data="${escapeHtml((m.data || '').slice(0,200))}" data-type="${m.type||'text'}">
-                  ${quoted}${content}${editedFlag}
-                  <div style="font-size:9px; opacity:0.6; margin-top:4px; text-align:right;">${ts}</div>
+              <div class="bubble ${highlight}" data-key="${escapeHtml(m._key || '')}" data-temp-id="${escapeHtml(m._tempId || '')}" data-ts="${m.ts || 0}" data-from="${escapeHtml(m.from || '')}" data-data="${escapeHtml((m.data || '').slice(0,200))}" data-type="${m.type||'text'}">
+                  ${quoted}${content}${uploadHtml}${editedFlag}
+                  <div class="msg-meta">${ts}${ticksHtml}</div>
               </div>
           </div>`;
       });
       flow.scrollTop = flow.scrollHeight;
-      // Clear _isNew after render
       if (!fromCache) {
           const roomMsgs = getCachedMsgs(activeRoom);
           if (roomMsgs) {
@@ -1596,7 +1686,7 @@
               saveCachedMsgs(activeRoom, roomMsgs);
           }
       }
-  }
+    }
 
   // ===== LONG PRESS (silent >20min) + SWIPE REPLY =====
   let longPressTimer = null;
@@ -1609,10 +1699,10 @@
       const ts = Number(bubble.dataset.ts) || 0;
       const isMe = bubble.closest('.sent-wrap') !== null;
       swipeData = { x: e.touches[0].clientX, bubble, key, ts, isMe, moved: false };
-      if (isMe) {
+      if (isMe && key && !key.startsWith('local_') && !key.startsWith('temp_')) {
           longPressTimer = setTimeout(() => {
               if (swipeData && !swipeData.moved) {
-                  if (Date.now() - ts > 20 * 60 * 1000) return; // silent
+                  if (Date.now() - ts > 20 * 60 * 1000) return;
                   msgEditTarget = { key, ts, bubble };
                   document.getElementById('msg-action-menu').classList.add('show');
                   pushNav({});
@@ -1673,51 +1763,108 @@
       } catch(e) { errHndl(e); }
   };
 
+  // ===== SEND TEXT (OPTIMISTIC) =====
   window.sendChatMsg = async () => {
-      const i = document.getElementById('chat-input');
-      if (i.value.trim() !== '' && activeRoom) {
-          const msg = { from: uData.username, data: i.value, type: 'text', ts: Date.now() };
-          if (replyTarget) msg.replyTo = replyTarget;
-          push(ref(db, `messages/${activeRoom}`), msg).catch(errHndl);
-          const cached = getCachedMsgs(activeRoom) || [];
-          cached.push({ ...msg, _key: 'local_' + Date.now() });
-          saveCachedMsgs(activeRoom, cached);
-          i.value = '';
-          cancelReply();
-      }
+      const ta = document.getElementById('chat-input');
+      const text = ta.value.trim();
+      if (!text || !activeRoom) return;
+      const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+      const ts = Date.now();
+      const msg = { from: uData.username, data: text, type: 'text', ts, _tempId: tempId };
+      if (replyTarget) msg.replyTo = replyTarget;
+
+      // Optimistic add
+      const roomId = activeRoom;
+      const cached = getCachedMsgs(roomId) || [];
+      cached.push({ ...msg, _key: tempId, _uploading: false });
+      saveCachedMsgs(roomId, cached);
+      const flow = document.getElementById('chat-msgs');
+      renderMessages(flow, cached, true);
+
+      ta.value = '';
+      ta.style.height = 'auto';
+      cancelReply();
+
+      // Push to Firebase
+      try {
+          const refPush = push(ref(db, `messages/${roomId}`));
+          await set(refPush, msg);
+          // Update cached with real key
+          const key = refPush.key;
+          const updated = getCachedMsgs(roomId) || [];
+          updated.forEach(m => { if (m._tempId === tempId) m._key = key; });
+          saveCachedMsgs(roomId, updated);
+          // Remove optimistic after server sync via onValue
+      } catch(e) { errHndl(e); }
   };
 
+  // ===== SEND FILE (OPTIMISTIC + 4MB LIMIT + PROGRESS) =====
   window.sendChatFile = async () => {
-      const file = document.getElementById('chat-file').files[0];
+      const fileEl = document.getElementById('chat-file');
+      const file = fileEl.files[0];
       if (!file || !activeRoom) return;
-      alertMsg("Uploading", "Sending file via Firebase Storage...");
+      if (file.size > MAX_FILE_BYTES) {
+          alertMsg("File Too Large", `Send less than ${MAX_FILE_MB} MB file.`);
+          fileEl.value = '';
+          return;
+      }
+      const roomId = activeRoom;
+      const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+      const ts = Date.now();
+      const fileName = file.name;
+      fileEl.value = '';
+
+      // Optimistic message with upload progress
+      const roomMsgs = getCachedMsgs(roomId) || [];
+      const optimistic = {
+          from: uData.username, data: '', type: 'file', fileName, ts,
+          _tempId: tempId, _key: tempId, _uploading: true, _uploadPct: 0
+      };
+      roomMsgs.push(optimistic);
+      saveCachedMsgs(roomId, roomMsgs);
+      const flow = document.getElementById('chat-msgs');
+      renderMessages(flow, roomMsgs, true);
+
       try {
-          const { url } = await uploadToFirebaseStorage(file, 'chat', () => {});
-          const msg = { from: uData.username, data: url, type: 'file', fileName: file.name, ts: Date.now() };
-          if (replyTarget) msg.replyTo = replyTarget;
-          await push(ref(db, `messages/${activeRoom}`), msg);
-          document.getElementById('sys-alert').style.display = 'none';
-          document.getElementById('chat-file').value = '';
+          const { url } = await uploadToFirebaseStorage(file, 'chat', (pct) => {
+              optimistic._uploadPct = pct;
+              const cachedNow = getCachedMsgs(roomId) || [];
+              cachedNow.forEach(m => { if (m._tempId === tempId) m._uploadPct = pct; });
+              saveCachedMsgs(roomId, cachedNow);
+              if (activeRoom === roomId) renderMessages(flow, cachedNow, true);
+          });
+          // Finalize optimistic
+          optimistic.data = url; optimistic._uploading = false; optimistic._uploadPct = 100;
+          const final = { from: uData.username, data: url, type: 'file', fileName, ts, _tempId: tempId };
+          if (replyTarget) final.replyTo = replyTarget;
           cancelReply();
-      } catch(e) { errHndl(e); }
+          const refPush = push(ref(db, `messages/${roomId}`));
+          await set(refPush, final);
+          // Update cache with real key
+          const updated = getCachedMsgs(roomId) || [];
+          updated.forEach(m => { if (m._tempId === tempId) { m._key = refPush.key; m._uploading = false; m.data = url; m._uploadPct = 100; } });
+          saveCachedMsgs(roomId, updated);
+          if (activeRoom === roomId) renderMessages(flow, updated, true);
+      } catch(e) {
+          // Remove optimistic on fail
+          const cleaned = (getCachedMsgs(roomId) || []).filter(m => m._tempId !== tempId);
+          saveCachedMsgs(roomId, cleaned);
+          if (activeRoom === roomId) renderMessages(flow, cleaned, true);
+          errHndl(e);
+      }
   };
 
   // ===== BACKGROUND CHAT LISTENER (notifications) =====
   function listenAllChats() {
       if (!uData) return;
-      // Clean old
       chatPeerUnsubs.forEach(u => { try { u(); } catch(_){} });
       chatPeerUnsubs = [];
       const peerUnsub = onValue(ref(db, `peers/${uData.username}`), snap => {
-          const currentPeers = new Set();
           snap.forEach(c => {
               const peer = c.key; const room = c.val().room;
               if (!room) return;
-              currentPeers.add(peer);
-              // Check if we already have listener for this peer
-              // Use a simple approach — attach listener per room
               const msgUnsub = onValue(ref(db, `messages/${room}`), mSnap => {
-                  if (activeRoom === room) return; // in chat, no notification
+                  if (activeRoom === room) return;
                   const msgs = [];
                   mSnap.forEach(m => { const v = m.val(); v._key = m.key; msgs.push(v); });
                   msgs.sort((a,b) => (a.ts||0) - (b.ts||0));
@@ -1727,7 +1874,9 @@
                   msgs.forEach(m => {
                       if (!cachedKeys.has(m._key) && m.from !== uData.username) {
                           newCount++;
-                          showNotification('New message from @' + peer, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50));
+                          if (isChatNotifOn(peer)) {
+                              showNotification('New message from @' + peer, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
+                          }
                       }
                   });
                   saveCachedMsgs(room, msgs);
@@ -1735,6 +1884,16 @@
                       const prev = getUnreadCount(peer);
                       setUnreadCount(peer, prev + newCount);
                   }
+                  // Mark delivered flag on messages from peer (for sender's 2-tick grey)
+                  msgs.forEach(m => {
+                      if (m.from !== uData.username) {
+                          const delivered = m._deliveredTo || [];
+                          if (!delivered.includes(uData.username)) {
+                              delivered.push(uData.username);
+                              update(ref(db, `messages/${room}/${m._key}`), { _deliveredTo: delivered }).catch(()=>{});
+                          }
+                      }
+                  });
                   initCommunity();
               });
               chatPeerUnsubs.push(msgUnsub);
