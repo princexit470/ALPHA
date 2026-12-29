@@ -246,7 +246,8 @@
     <div id="splash-screen">
         <i class="fa-solid fa-graduation-cap fa-4x" style="color:var(--primary); margin-bottom:20px; animation: pop 1s infinite alternate;"></i>
         <h2 style="color:var(--primary);">Alpha</h2>
-        <p style="color:#888; margin-top:10px; font-size:14px;">Loading...</p>
+        <div class="spinner" style="margin-top:20px; border-color: var(--border); border-top-color: var(--primary);"></div>
+        <p style="color:#888; margin-top:10px; font-size:13px;" id="splash-status">Connecting...</p>
     </div>
 
     <div id="sys-alert">
@@ -346,15 +347,15 @@
             <p style="color:var(--text-muted); margin-bottom:20px;">Safe & Encrypted Login</p>
             <input type="email" id="log-email" placeholder="Email Address">
             <input type="password" id="log-pass" placeholder="Password">
-            <button class="btn" onclick="loginUser()">Login Securely</button>
-            <button class="btn-outline" onclick="showAuth('step-signup')">Create New Account</button>
+            <button type="button" class="btn" onclick="loginUser()">Login Securely</button>
+            <button type="button" class="btn-outline" onclick="showAuth('step-signup')">Create New Account</button>
         </div>
         <div class="auth-step" id="step-signup">
             <h2 style="color:var(--text-color);">Sign Up</h2>
             <p style="color:var(--text-muted); margin-bottom:20px;">Join the secure platform.</p>
             <input type="email" id="reg-email" placeholder="Valid Email">
             <input type="password" id="reg-pass" placeholder="Password (Min 6 chars)">
-            <button class="btn" onclick="registerUser()">Register</button>
+            <button type="button" class="btn" onclick="registerUser()">Register</button>
             <p style="margin-top:20px; text-align:center; color:var(--primary); font-weight:bold; cursor:pointer;" onclick="showAuth('step-login')">Back to Login</p>
         </div>
         <div class="auth-step" id="step-setup">
@@ -364,7 +365,7 @@
             <select id="set-class"><option value="">Select Class</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
             <select id="set-stream"><option value="">Select Stream</option><option>Science (PCM)</option><option>Science (PCB)</option><option>Commerce</option><option>Arts</option></select>
             <select id="set-medium"><option value="">Medium</option><option>English</option><option>Hindi</option></select>
-            <button class="btn" onclick="saveProfile()">Finish & Start</button>
+            <button type="button" class="btn" onclick="saveProfile()">Finish & Start</button>
         </div>
     </div>
 
@@ -377,7 +378,7 @@
                 <select id="ed-class"><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
                 <select id="ed-stream"><option>Science (PCM)</option><option>Science (PCB)</option><option>Commerce</option><option>Arts</option></select>
                 <select id="ed-medium"><option>English</option><option>Hindi</option></select>
-                <button class="btn" onclick="updateProfile()">Save Changes</button>
+                <button type="button" class="btn" onclick="updateProfile()">Save Changes</button>
             </div>
         </div>
     </div>
@@ -486,7 +487,7 @@
             <div class="chat-input-bar">
                 <label style="cursor:pointer; color:var(--primary); font-size:24px; padding:0 5px;"><input type="file" id="chat-file" style="display:none;" onchange="sendChatFile()"><i class="fa-solid fa-paperclip"></i></label>
                 <textarea id="chat-input" placeholder="Type message..." rows="1"></textarea>
-                <button class="btn" style="margin:0; width:42px; height:42px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items: center; justify-content:center; font-size:16px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
+                <button type="button" class="btn" style="margin:0; width:42px; height:42px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items: center; justify-content:center; font-size:16px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
@@ -558,6 +559,11 @@
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
+
+  function setSplashStatus(text) {
+      const el = document.getElementById('splash-status');
+      if (el) el.innerText = text;
+  }
 
   window.alertMsg = (title, msg) => {
       document.getElementById('alert-title').innerText = title;
@@ -725,7 +731,6 @@
       playBeep();
   }
 
-  // ===== FCM TOKEN SETUP =====
   async function setupFCM() {
       try {
           if (!('Notification' in window)) return;
@@ -741,7 +746,6 @@
               window._fcmToken = token;
           }
 
-          // Foreground message handler
           onMessage(messaging, (payload) => {
               const t = payload.notification?.title || payload.data?.title || 'Alpha';
               const b = payload.notification?.body || payload.data?.body || '';
@@ -780,7 +784,7 @@
       document.getElementById('sidebar-overlay').classList.remove('active');
   };
 
-  // ===== CLOUDINARY UPLOAD (with progress) =====
+  // ===== CLOUDINARY UPLOAD =====
   function uploadToCloudinary(file, onProgress) {
       return new Promise((resolve, reject) => {
           const url = `https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
@@ -806,26 +810,22 @@
       });
   }
 
-  // ===== AUTH =====
-  let isAppInitialized = false;
+  // ===== AUTH (FIXED — no isAppInitialized flag) =====
   onAuthStateChanged(auth, async (user) => {
-      if(!isAppInitialized) {
-          isAppInitialized = true;
-          if (user) {
-              const isAdminUser = user.email === CFG.ADMIN_EMAIL;
-              isAdmin = isAdminUser;
-              if (isAdminUser) {
-                  uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
-                  initApp(uData);
-              } else {
-                  const snap = await get(ref(db, 'users/' + user.uid));
-                  if(snap.exists()) { uData = snap.val(); initApp(uData); }
-                  else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
-              }
+      document.getElementById('splash-screen').style.display = 'none';
+      if (user) {
+          const isAdminUser = user.email === CFG.ADMIN_EMAIL;
+          isAdmin = isAdminUser;
+          if (isAdminUser) {
+              uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
+              initApp(uData);
           } else {
-              document.getElementById('auth-screen').style.display = 'flex';
+              const snap = await get(ref(db, 'users/' + user.uid));
+              if(snap.exists()) { uData = snap.val(); initApp(uData); }
+              else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
           }
-          document.getElementById('splash-screen').style.display = 'none';
+      } else {
+          document.getElementById('auth-screen').style.display = 'flex';
       }
   });
 
@@ -999,7 +999,7 @@
   };
   window.closeAdminForm = () => { document.getElementById('admin-form-modal').style.display = 'none'; };
 
-  // ===== BACKGROUND UPLOAD MANAGER (Cloudinary) =====
+  // ===== BACKGROUND UPLOAD MANAGER =====
   function renderUploadsUI() {
       const badge = document.getElementById('uploads-badge');
       const active = uploadQueue.filter(u => u.status === 'uploading' || u.status === 'pending').length;
@@ -1254,7 +1254,6 @@
       try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Blocked", "@" + username + " blocked."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
   };
 
-  // ===== ADMIN NOTIFICATION (CLASS-SPECIFIC) =====
   window.sendAdminNotification = async () => {
       const targetClass = document.getElementById('notif-target-class').value;
       const t = document.getElementById('notif-title').value.trim();
@@ -1824,7 +1823,7 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== SEND TEXT (OPTIMISTIC) =====
+  // ===== SEND TEXT =====
   window.sendChatMsg = async () => {
       const ta = document.getElementById('chat-input');
       const text = ta.value.trim();
@@ -1856,7 +1855,7 @@
       } catch(e) { errHndl(e); }
   };
 
-  // ===== SEND FILE (OPTIMISTIC + 4MB + PROGRESS) =====
+  // ===== SEND FILE =====
   window.sendChatFile = async () => {
       const fileEl = document.getElementById('chat-file');
       const file = fileEl.files[0];
