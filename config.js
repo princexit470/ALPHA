@@ -1,5 +1,3 @@
-// config.js — Alpha App Config (ED hub project)
-
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyD1QzEaUc2NXPL17VveRHMVvLTbMQT1epQ",
   authDomain: "ed-hub-562bb.firebaseapp.com",
