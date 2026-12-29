@@ -1,4 +1,4 @@
-const CACHE = 'alpha-v6';
+const CACHE = 'alpha-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML → network first (fast fresh load)
+  // HTML → network first
   if (request.headers.get('accept')?.includes('text/html')) {
     e.respondWith(
       fetch(request).then(res => {
@@ -50,7 +50,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Static assets → cache first
   e.respondWith(
     caches.match(request).then(cached => {
       const fetchPromise = fetch(request).then(res => {
