@@ -1,4 +1,4 @@
-const CACHE = 'alpha-v2';
+const CACHE = 'alpha-v3';
 const ASSETS = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -28,14 +28,27 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Notification click — focus app
+// Push notification (FCM / background)
+self.addEventListener('push', (e) => {
+  let data = { title: 'Alpha', body: 'New notification' };
+  try { data = e.data.json(); } catch(_) {}
+  e.waitUntil(
+    self.registration.showNotification(data.title || 'Alpha', {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      vibrate: [200, 100, 200],
+      tag: 'alpha-' + Date.now(),
+      data: data.url || '/'
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
-      for (const client of clientList) {
-        if (client.url && 'focus' in client) return client.focus();
-      }
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) if ('focus' in c) return c.focus();
       if (clients.openWindow) return clients.openWindow('/');
     })
   );
