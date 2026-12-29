@@ -3,63 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>EduApp Pro - Ultimate Secure Edition</title>
+    <title>Alpha</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4e54c8">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="icon-192.png">
 
     <style>
-        :root { --primary: #4e54c8; --primary-light: #8f94fb; --bg-color: #f4f7f6; --text-color: #333; --card-bg: #fff; --nav-bg: #fff; --danger: #ff4757; --border: rgba(0,0,0,0.08); }
-        .dark-mode { --bg-color: #121212; --text-color: #f4f4f4; --card-bg: #1e1e1e; --nav-bg: #1a1a1a; --border: rgba(255,255,255,0.08); }
+        :root {
+            --primary: #4e54c8;
+            --primary-light: #8f94fb;
+            --bg-color: #f4f7f6;
+            --text-color: #222;
+            --text-muted: #777;
+            --card-bg: #fff;
+            --nav-bg: #fff;
+            --danger: #ff4757;
+            --border: rgba(0,0,0,0.08);
+            --input-bg: #f4f7f6;
+        }
+        .dark-mode {
+            --bg-color: #121212;
+            --text-color: #f4f4f4;
+            --text-muted: #aaa;
+            --card-bg: #1e1e1e;
+            --nav-bg: #1a1a1a;
+            --border: rgba(255,255,255,0.12);
+            --input-bg: #262626;
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
         body { background-color: #111; display: flex; justify-content: center; height: 100vh; height: 100dvh; overflow: hidden; margin: 0; }
-        .app-container { width: 100%; max-width: 420px; height: 100%; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+        .app-container { width: 100%; max-width: 420px; height: 100%; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; transition: background 0.3s; }
 
         #splash-screen { position:absolute; top:0; left:0; width:100%; height:100%; background:var(--bg-color); z-index:9999999; display:flex; align-items:center; justify-content:center; flex-direction:column; }
         #sys-alert { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 99999999; display: none; align-items: center; justify-content: center; }
-        .alert-box { background: var(--card-bg); width: 85%; max-height:80vh; overflow-y:auto; border-radius: 20px; padding: 25px; text-align: center; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); animation: pop 0.3s forwards; position: relative; }
+        .alert-box { background: var(--card-bg); width: 85%; max-height:80vh; overflow-y:auto; border-radius: 20px; padding: 25px; text-align: center; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); animation: pop 0.3s forwards; position: relative; color: var(--text-color); }
         @keyframes pop { to { transform: scale(1); } }
 
-        input, select, textarea { width: 100%; padding: 14px; margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-color); color: var(--text-color); font-size: 14px; outline: none; transition: 0.3s; }
-        input:focus, select:focus { border-color: var(--primary); }
+        input, select, textarea {
+            width: 100%; padding: 14px; margin: 8px 0;
+            border: 1px solid var(--border); border-radius: 12px;
+            background: var(--input-bg); color: var(--text-color);
+            font-size: 14px; outline: none; transition: 0.3s;
+        }
+        input::placeholder, textarea::placeholder { color: var(--text-muted); }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+        select option { background: var(--card-bg); color: var(--text-color); }
+
         .btn { background: var(--primary); color: white; border: none; padding: 15px; width: 100%; border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: bold; margin-top: 10px; transition: 0.2s; }
         .btn:active { transform: scale(0.95); }
-        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); padding: 13px; width: 100%; border-radius: 12px; font-weight: bold; margin-top: 10px; }
+        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); padding: 13px; width: 100%; border-radius: 12px; font-weight: bold; margin-top: 10px; cursor: pointer; }
         .btn-danger { background: rgba(255,71,87,0.1); color: var(--danger); border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .file-upload-box { border: 2px dashed var(--primary); padding: 15px; text-align: center; border-radius: 12px; margin: 10px 0; color: var(--primary); cursor: pointer; position: relative; font-weight: bold; }
         .file-upload-box input { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; cursor: pointer; }
 
-        #auth-screen, #main-app, #admin-app, #edit-profile-modal, #notif-modal, #settings-modal { display: none; height: 100%; flex-direction: column; background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100; }
+        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal {
+            display: none; height: 100%; flex-direction: column;
+            background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100;
+        }
         #notif-modal, #settings-modal, #edit-profile-modal { z-index: 9999; }
-        .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; }
+        .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; color: var(--text-color); }
         .auth-step.active { display: flex; animation: slideUp 0.4s; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
-        header { background: var(--card-bg); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
+        header { background: var(--card-bg); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); z-index: 50; flex-shrink: 0; color: var(--text-color); }
         header i { font-size: 22px; color: var(--primary); cursor: pointer; position: relative; }
+        header h3 { color: var(--text-color); }
         .bell-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; background: var(--danger); border-radius: 50%; display: none; border: 2px solid var(--card-bg); }
 
         .bottom-nav { background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0 15px; border-top: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
-        .nav-item { text-align: center; color: #aaa; cursor: pointer; font-size: 11px; font-weight: 600; width: 60px; transition: 0.3s; }
+        .nav-item { text-align: center; color: var(--text-muted); cursor: pointer; font-size: 11px; font-weight: 600; width: 60px; transition: 0.3s; }
         .nav-item i { display: block; font-size: 22px; margin-bottom: 4px; }
         .nav-item.active { color: var(--primary); transform: translateY(-3px); }
-        .page-content { flex: 1; overflow-y: auto; padding: 15px; display: none; }
+        .page-content { flex: 1; overflow-y: auto; padding: 15px; display: none; color: var(--text-color); }
         .page-content.active { display: block; animation: slideUp 0.3s; }
 
-        #sidebar { position: absolute; top: 0; left: -300px; width: 280px; height: 100%; background: var(--card-bg); box-shadow: 5px 0 30px rgba(0,0,0,0.3); transition: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); z-index: 200; padding: 60px 20px; }
+        /* ===== SIDEBAR + OVERLAY (fix: bahar click pe close) ===== */
+        #sidebar-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        #sidebar-overlay.active { opacity: 1; pointer-events: auto; }
+        #sidebar { position: absolute; top: 0; left: -300px; width: 280px; height: 100%; background: var(--card-bg); box-shadow: 5px 0 30px rgba(0,0,0,0.3); transition: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); z-index: 200; padding: 60px 20px; overflow-y: auto; }
         #sidebar.active { left: 0; }
         .menu-item { padding: 15px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-weight: 500; margin-bottom: 5px; color: var(--text-color); }
         .menu-item:hover { background: rgba(78, 84, 200, 0.1); color: var(--primary); }
 
-        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); color: var(--text-color); }
         .slider-container { width: 100%; height: 160px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; flex-shrink: 0; }
         .slide { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; transition: 1s; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; color: white; }
         .slide.active { opacity: 1; z-index: 2; }
         .slide::after { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(0deg, rgba(0,0,0,0.8), transparent); z-index: -1; }
+        .slide h2, .slide p { z-index: 10; color: #fff; }
 
         .horizontal-scroll { display: flex; gap: 15px; overflow-x: auto; padding: 5px 0 15px 0; scrollbar-width: none; flex-shrink: 0; }
         .horizontal-scroll::-webkit-scrollbar { display: none; }
@@ -68,7 +104,7 @@
         .topper-box b { font-size: 12px; color: var(--text-color); width: 75px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
         .topper-box small { font-size: 11px; color: var(--primary); font-weight: bold; }
 
-        .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; }
+        .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; color: var(--text-color); }
         .avatar-circle { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; }
 
         #private-chat-window { position: absolute; top: 0; left: 100%; width: 100%; height: 100%; background: var(--bg-color); z-index: 300; display: flex; flex-direction: column; transition: 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
@@ -82,13 +118,37 @@
         .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
         .recv-wrap .bubble { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
         .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; }
+        .chat-input-bar input { background: var(--input-bg); color: var(--text-color); margin: 0; }
 
-        .admin-tabs { display: flex; overflow-x: auto; gap: 10px; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-        .admin-tabs::-webkit-scrollbar { display: none; }
-        .admin-tabs button { flex: 0 0 auto; padding: 8px 15px; border-radius: 20px; border: none; background: var(--bg-color); color: var(--text-color); font-weight: bold; cursor: pointer; }
-        .admin-tabs button.active { background: var(--primary); color: white; }
+        /* ===== ADMIN (same UI as user, just edit buttons) ===== */
+        .admin-edit-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+        .admin-edit-btn { background: var(--primary); color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .admin-edit-btn.danger { background: var(--danger); }
+        .admin-inline-input { padding: 8px; font-size: 13px; margin: 4px 0; }
 
-        /* ===== PDF VIEWER (Supabase PDFs) ===== */
+        /* ===== CLASS SWITCHER ===== */
+        .class-switcher {
+            display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px 0;
+            scrollbar-width: none; flex-shrink: 0;
+        }
+        .class-switcher::-webkit-scrollbar { display: none; }
+        .class-chip {
+            flex: 0 0 auto; padding: 8px 16px; border-radius: 20px;
+            background: var(--card-bg); border: 1px solid var(--border);
+            color: var(--text-color); font-weight: bold; font-size: 13px; cursor: pointer;
+            transition: 0.2s;
+        }
+        .class-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* ===== SUGGESTIONS ===== */
+        .suggestion-row { display: flex; align-items: center; padding: 12px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; color: var(--text-color); }
+        .suggestion-row .s-info { flex: 1; min-width: 0; }
+        .suggestion-row .s-info b { display: block; font-size: 14px; }
+        .suggestion-row .s-info small { font-size: 11px; color: var(--text-muted); }
+        .suggestion-btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+        .suggestion-btn:active { transform: scale(0.95); }
+
+        /* ===== PDF VIEWER ===== */
         #pdf-viewer { position: fixed; inset: 0; z-index: 99999; background: #0f172a; display: none; flex-direction: column; }
         #pdf-viewer.active { display: flex; }
         #pdf-topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #1e293b; border-bottom: 1px solid #334155; }
@@ -101,17 +161,21 @@
         .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #334155; border-top-color: #38bdf8; animation: spin 0.8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* ===== INSTALL BUTTON IN SIDEBAR ===== */
-        #install-menu-item { display: none; }
-        #install-menu-item.show { display: flex; }
-
-        /* ===== PDF LIST ITEM ===== */
         .pdf-item { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer; }
-        .pdf-item:active { transform: scale(0.98); }
         .pdf-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; flex-shrink: 0; }
         .pdf-info { flex: 1; min-width: 0; }
         .pdf-title { font-weight: 600; font-size: 14px; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pdf-sub { font-size: 11px; color: #888; margin-top: 2px; }
+        .pdf-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ===== NOTIFICATION POPUP ===== */
+        #notif-popup { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--card-bg); color: var(--text-color); padding: 14px 20px; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); z-index: 100001; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); max-width: 90%; border: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        #notif-popup.show { transform: translateX(-50%) translateY(0); }
+        #notif-popup .n-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+        #notif-popup .n-body { flex: 1; min-width: 0; }
+        #notif-popup .n-body b { display: block; font-size: 14px; margin-bottom: 2px; }
+        #notif-popup .n-body span { font-size: 12px; color: var(--text-muted); }
+
+        .install-hidden { display: none !important; }
     </style>
 </head>
 <body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
@@ -120,7 +184,7 @@
 
     <div id="splash-screen">
         <i class="fa-solid fa-graduation-cap fa-4x" style="color:var(--primary); margin-bottom:20px; animation: pop 1s infinite alternate;"></i>
-        <h2 style="color:var(--primary);">EduApp Pro</h2>
+        <h2 style="color:var(--primary);">Alpha</h2>
         <p style="color:#888; margin-top:10px; font-size:14px;">Loading securely...</p>
     </div>
 
@@ -132,17 +196,25 @@
         </div>
     </div>
 
+    <div id="notif-popup">
+        <div class="n-icon"><i class="fa-solid fa-bell"></i></div>
+        <div class="n-body">
+            <b id="notif-popup-title">Notification</b>
+            <span id="notif-popup-msg">Message</span>
+        </div>
+    </div>
+
     <div id="notif-modal">
         <header>
-            <i class="fa-solid fa-arrow-left" onclick="document.getElementById('notif-modal').style.display='none'"></i> 
+            <i class="fa-solid fa-arrow-left" onclick="document.getElementById('notif-modal').style.display='none'"></i>
             <h3>Notifications</h3> <div style="width:20px;"></div>
         </header>
-        <div style="flex:1; overflow-y:auto; padding:15px;" id="notif-list-ui"></div>
+        <div style="flex:1; overflow-y:auto; padding:15px; color:var(--text-color);" id="notif-list-ui"></div>
     </div>
 
     <div id="settings-modal">
         <header>
-            <i class="fa-solid fa-arrow-left" onclick="document.getElementById('settings-modal').style.display='none'"></i> 
+            <i class="fa-solid fa-arrow-left" onclick="document.getElementById('settings-modal').style.display='none'"></i>
             <h3>Settings</h3> <div style="width:20px;"></div>
         </header>
         <div style="flex:1; overflow-y:auto; padding:20px;">
@@ -164,8 +236,8 @@
     <div id="auth-screen">
         <div class="auth-step active" id="step-login">
             <center><i class="fa-solid fa-shield-halved fa-4x" style="color:var(--primary); margin-bottom:15px;"></i></center>
-            <h2>EduApp Secure</h2>
-            <p style="color:#888; margin-bottom:20px;">Safe & Encrypted Login</p>
+            <h2 style="color:var(--text-color);">Alpha Secure</h2>
+            <p style="color:var(--text-muted); margin-bottom:20px;">Safe & Encrypted Login</p>
             <input type="email" id="log-email" placeholder="Email Address">
             <input type="password" id="log-pass" placeholder="Password">
             <button class="btn" onclick="loginUser()">Login Securely</button>
@@ -173,8 +245,8 @@
         </div>
 
         <div class="auth-step" id="step-signup">
-            <h2>Sign Up</h2>
-            <p style="color:#888; margin-bottom:20px;">Join the secure platform.</p>
+            <h2 style="color:var(--text-color);">Sign Up</h2>
+            <p style="color:var(--text-muted); margin-bottom:20px;">Join the secure platform.</p>
             <input type="email" id="reg-email" placeholder="Valid Email">
             <input type="password" id="reg-pass" placeholder="Password (Min 6 chars)">
             <button class="btn" onclick="registerUser()">Register</button>
@@ -182,7 +254,7 @@
         </div>
 
         <div class="auth-step" id="step-setup">
-            <h2>Profile Setup</h2>
+            <h2 style="color:var(--text-color);">Profile Setup</h2>
             <input type="text" id="set-name" placeholder="Full Name">
             <input type="text" id="set-user" placeholder="Unique Username (e.g. rahul99)">
             <select id="set-class"><option value="">Select Class</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
@@ -194,7 +266,7 @@
 
     <div id="edit-profile-modal">
         <header><i class="fa-solid fa-arrow-left" onclick="closeEditProfile()"></i> <h3>Edit Profile</h3> <div style="width:20px;"></div></header>
-        <div style="padding: 20px; background: var(--bg-color); flex:1;">
+        <div style="padding: 20px; background: var(--bg-color); flex:1; overflow-y:auto;">
             <div class="card">
                 <input type="text" id="ed-name" placeholder="Full Name">
                 <input type="text" id="ed-user" placeholder="Username" readonly style="opacity:0.6; cursor:not-allowed;" title="Username cannot be changed">
@@ -206,100 +278,11 @@
         </div>
     </div>
 
-    <div id="admin-app">
-        <header><h3 style="color:var(--primary);">Admin Dashboard</h3><i class="fa-solid fa-power-off" style="color:var(--danger);" onclick="logout()"></i></header>
-        <div class="admin-tabs">
-            <button class="active" onclick="switchAdminTab('ad-notif', this)">Notify</button>
-            <button onclick="switchAdminTab('ad-banners', this)">Banners</button>
-            <button onclick="switchAdminTab('ad-batches', this)">Batches</button>
-            <button onclick="switchAdminTab('ad-toppers', this)">Toppers</button>
-            <button onclick="switchAdminTab('ad-notes', this)">Notes</button>
-            <button onclick="switchAdminTab('ad-pdfs', this)">PDFs</button>
-            <button onclick="switchAdminTab('ad-users', this)">Users</button>
-        </div>
-        
-        <div class="page-content active" id="ad-notif">
-            <div class="card">
-                <h4>Send Global Notification</h4>
-                <input type="text" id="notif-title" placeholder="Notification Title">
-                <textarea id="notif-msg" placeholder="Message details..." style="height:80px;"></textarea>
-                <button class="btn" onclick="sendAdminNotification()">Send Notification</button>
-            </div>
-            <div id="list-notifs"></div>
-        </div>
-
-        <div class="page-content" id="ad-banners">
-            <div class="card">
-                <h4>Add Banner</h4>
-                <input type="text" id="ban-title" placeholder="Banner Title">
-                <input type="text" id="ban-sub" placeholder="Subtitle">
-                <div class="file-upload-box">📁 Select Image File <input type="file" id="ban-file" accept="image/*"></div>
-                <center style="margin:5px 0; font-weight:bold;">OR</center>
-                <input type="text" id="ban-link" placeholder="Paste Direct Image Link">
-                <button class="btn" onclick="adminUpload('banners')">Upload Banner</button>
-            </div>
-            <div id="list-banners"></div>
-        </div>
-
-        <div class="page-content" id="ad-batches">
-            <div class="card">
-                <h4>Add Timetable/Batch</h4>
-                <input type="text" id="bat-time" placeholder="Time (e.g. 10:00 AM)">
-                <input type="text" id="bat-sub" placeholder="Subject / Batch Name">
-                <input type="text" id="bat-link" placeholder="Live Class Link (Zoom/Youtube)">
-                <button class="btn" onclick="adminUpload('batches')">Add Batch</button>
-            </div>
-            <div id="list-batches"></div>
-        </div>
-
-        <div class="page-content" id="ad-toppers">
-            <div class="card">
-                <h4>Add Topper</h4>
-                <input type="text" id="top-name" placeholder="Student Name">
-                <input type="text" id="top-score" placeholder="Score (e.g. 98.5%)">
-                <div class="file-upload-box">📁 Student Photo <input type="file" id="top-file" accept="image/*"></div>
-                <center style="margin:5px 0; font-weight:bold;">OR</center>
-                <input type="text" id="top-link" placeholder="Paste Image Link">
-                <button class="btn" onclick="adminUpload('toppers')">Upload Topper</button>
-            </div>
-            <div id="list-toppers"></div>
-        </div>
-
-        <div class="page-content" id="ad-notes">
-            <div class="card">
-                <h4>Upload PDF Note (Firebase/Cloudinary)</h4>
-                <input type="text" id="not-title" placeholder="Note Title">
-                <select id="not-sub"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>English</option></select>
-                <div class="file-upload-box">📁 Select PDF File <input type="file" id="not-file" accept=".pdf,.doc,.docx"></div>
-                <center style="margin:5px 0; font-weight:bold;">OR</center>
-                <input type="text" id="not-link" placeholder="Paste PDF/Drive Link">
-                <button class="btn" onclick="adminUpload('notes')">Upload Note</button>
-            </div>
-            <div id="list-notes"></div>
-        </div>
-
-        <div class="page-content" id="ad-pdfs">
-            <div class="card">
-                <h4>Upload PDF to Supabase Storage</h4>
-                <input type="text" id="sb-title" placeholder="PDF Title">
-                <input type="text" id="sb-folder" placeholder="Folder (e.g. Physics, Maths)">
-                <div class="file-upload-box">📁 Select PDF File <input type="file" id="sb-file" accept=".pdf"></div>
-                <button class="btn" onclick="uploadSupabasePDF()">Upload to Supabase</button>
-            </div>
-            <div id="list-sb-pdfs"></div>
-        </div>
-
-        <div class="page-content" id="ad-users">
-            <h4>All Students</h4>
-            <input type="text" id="ad-search-user" placeholder="Search by username..." oninput="loadAdminUsers()">
-            <div id="list-users" style="margin-top:15px; display:flex; flex-direction:column; gap:10px;"></div>
-        </div>
-    </div>
-
+    <!-- ===== MAIN APP (same for user & admin; admin sees edit buttons) ===== -->
     <div id="main-app">
         <header>
             <i class="fa-solid fa-bars-staggered" onclick="openSidebar()"></i>
-            <h3 id="head-title">EduApp Pro</h3>
+            <h3 id="head-title">Alpha</h3>
             <div>
                 <i class="fa-regular fa-bell" id="bell-icon" onclick="openNotifModal()">
                     <div class="bell-dot" id="bell-dot"></div>
@@ -307,57 +290,62 @@
             </div>
         </header>
 
+        <div id="sidebar-overlay" onclick="closeSidebar()"></div>
         <div id="sidebar">
-            <i class="fa-solid fa-xmark" style="position:absolute; right:20px; top:20px; font-size:24px; cursor:pointer;" onclick="closeSidebar()"></i>
+            <i class="fa-solid fa-xmark" style="position:absolute; right:20px; top:20px; font-size:24px; cursor:pointer; color:var(--text-color);" onclick="closeSidebar()"></i>
             <div class="avatar-circle" id="side-av" style="margin-bottom:15px; width:75px; height:75px; font-size:32px;">U</div>
             <h3 style="margin-bottom:20px; color:var(--primary);" id="side-name">User</h3>
-            
+
             <div class="menu-item" onclick="openEditProfile()"><i class="fa-solid fa-user-pen"></i> Edit Profile</div>
             <div class="menu-item" onclick="alertMsg('Downloads','Check your phone files for downloaded PDFs.')"><i class="fa-solid fa-download"></i> My Downloads</div>
-            <div class="menu-item" onclick="alertMsg('Share','App Link copied to clipboard!')"><i class="fa-solid fa-share-nodes"></i> Share App</div>
-            <div class="menu-item" onclick="document.body.classList.toggle('dark-mode')"><i class="fa-solid fa-moon"></i> Day & Night Mode</div>
+            <div class="menu-item" onclick="shareApp()"><i class="fa-solid fa-share-nodes"></i> Share App</div>
+            <div class="menu-item" onclick="toggleDarkMode()"><i class="fa-solid fa-moon"></i> Day & Night Mode</div>
             <div class="menu-item" id="install-menu-item" onclick="installPWA()"><i class="fa-solid fa-mobile-screen-button"></i> Install App</div>
+            <div class="menu-item" id="users-menu-item" onclick="openUsersList()"><i class="fa-solid fa-users"></i> All Users</div>
             <div class="menu-item" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> Settings</div>
             <div class="menu-item" style="color:var(--danger); margin-top:20px;" onclick="logout()"><i class="fa-solid fa-power-off"></i> Logout</div>
         </div>
 
         <div class="page-content active" id="page-home">
             <div class="slider-container" id="ui-banners">
-                <div class="slide active" style="background:var(--primary);"><h2 style="z-index:10;">Welcome to EduApp</h2></div>
+                <div class="slide active" style="background:var(--primary);"><h2>Welcome to Alpha</h2></div>
             </div>
-            
+
+            <h4 style="margin-bottom: 8px; color: var(--text-color);">Select Class</h4>
+            <div class="class-switcher" id="ui-class-switcher"></div>
+
+            <div id="ui-admin-edit-banner"></div>
+
             <h4 style="margin-bottom: 12px; color: var(--text-color);">Wall of Fame</h4>
             <div class="horizontal-scroll" id="ui-toppers"></div>
-            
+            <div id="ui-admin-edit-toppers"></div>
+
             <h4 style="margin: 20px 0 10px; color: var(--text-color);">Next Live Class</h4>
             <div id="ui-next-batch"></div>
         </div>
 
         <div class="page-content" id="page-batch">
-            <h3>Batch Timetable</h3>
+            <h3 style="color:var(--text-color);">Batch Timetable</h3>
             <div class="card">
                 <h4 style="color:var(--primary); margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">Schedule</h4>
                 <div style="display:flex; flex-direction:column; gap:8px;" id="ui-batches"></div>
             </div>
+            <div id="ui-admin-edit-batches"></div>
         </div>
 
         <div class="page-content" id="page-notes">
-            <h3>Library</h3>
-            <h4 style="margin:15px 0 10px; font-size:13px; color:var(--primary);">📚 Supabase PDFs</h4>
+            <h3 style="color:var(--text-color);">Library</h3>
+            <div class="admin-edit-bar" id="ui-admin-notes-bar"></div>
+            <h4 style="margin:15px 0 10px; font-size:13px; color:var(--primary);">📚 PDF Notes</h4>
             <div id="ui-sb-pdfs" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;"></div>
             <h4 style="margin:15px 0 10px; font-size:13px; color:var(--primary);">📄 Other Notes</h4>
             <div id="ui-notes" style="display:flex; flex-direction:column; gap:12px;"></div>
         </div>
 
         <div class="page-content" id="page-community">
-            <div style="display:flex; gap:10px; margin-bottom:15px;">
-                <input type="text" id="search-peer" placeholder="Search Exact Username..." style="margin:0;">
-                <button class="btn" style="margin:0; width:auto; padding:0 20px;" onclick="sendFriendReq()">Add</button>
-            </div>
-            
-            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">Pending Requests</h4>
-            <div id="ui-requests" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;"></div>
-
+            <h3 style="color:var(--text-color); margin-bottom:12px;">Classmates</h3>
+            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">💡 Suggestions for you</h4>
+            <div id="ui-suggestions" style="display:flex; flex-direction:column; gap:8px; margin-bottom:20px;"></div>
             <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">My Chats</h4>
             <div id="ui-peers" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
@@ -365,7 +353,7 @@
         <div class="page-content" id="page-profile">
             <div align="center" style="margin-top:20px;">
                 <div class="avatar-circle" id="prof-av" style="width:100px; height:100px; font-size:45px; margin: 0 auto 15px;">U</div>
-                <h2 id="prof-name">Name</h2>
+                <h2 id="prof-name" style="color:var(--text-color);">Name</h2>
                 <p style="color:var(--primary); font-weight:bold; font-size:18px;" id="prof-user">@user</p>
             </div>
             <div class="card" style="margin-top:30px;">
@@ -398,7 +386,6 @@
     </div>
 </div>
 
-<!-- ===== PDF VIEWER ===== -->
 <div id="pdf-viewer">
     <div id="pdf-topbar">
         <button class="back-btn" onclick="closePDF()">← Back</button>
@@ -422,57 +409,70 @@
   import { getDatabase, ref, set, get, push, remove, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const CFG = window.ALPHA_CONFIG;
-
   const app = initializeApp(CFG.FIREBASE_CONFIG);
   const auth = getAuth(app);
   const db = getDatabase(app);
-
   const supabaseClient = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  let uData = null; 
+  let uData = null;
   let activeRoom = null;
   let allNotifs = [];
   let bannerInterval = null;
   let chatUnsub = null;
-  let adminUnsubs = [];
-
-  // PDF viewer state
+  let currentClass = '9th';
   let currentPDF = null;
   let totalPages = 0;
   let renderedPages = new Set();
   let pdfObserver = null;
   let currentBlobUrl = null;
-
-  // Theme Loader
-  let savedTheme = localStorage.getItem('appThemeColor');
-  if(savedTheme) { document.documentElement.style.setProperty('--primary', savedTheme); }
-
-  // ===== PWA INSTALL =====
+  let isAdmin = false;
   let deferredPrompt = null;
   let isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
                     window.navigator.standalone === true ||
                     document.referrer.startsWith('android-app://');
   const installMenuItem = document.getElementById('install-menu-item');
+  const usersMenuItem = document.getElementById('users-menu-item');
 
+  // ===== THEME =====
+  let savedTheme = localStorage.getItem('appThemeColor');
+  if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
+
+  // ===== ALERT =====
+  window.alertMsg = (title, msg) => {
+      document.getElementById('alert-title').innerText = title;
+      document.getElementById('alert-msg').innerText = msg;
+      document.getElementById('sys-alert').style.display = 'flex';
+  };
+  const errHndl = (e) => {
+      console.error(e);
+      let errMsg = e.message || "Action failed.";
+      if(e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
+          errMsg = "Email ya Password galat hai.";
+      } else if (errMsg.includes("PERMISSION_DENIED")) {
+          errMsg = "Permission Denied: Database Rules setup karna baki hai.";
+      }
+      alertMsg("Error", errMsg);
+  };
+  window.showAuth = (id) => { document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active')); document.getElementById(id).classList.add('active'); };
+
+  // ===== PWA INSTALL =====
   window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      if (!isInstalled) installMenuItem.classList.add('show');
+      if (!isInstalled) installMenuItem.style.display = 'flex';
   });
   window.addEventListener('appinstalled', () => {
       isInstalled = true;
       deferredPrompt = null;
-      installMenuItem.classList.remove('show');
+      installMenuItem.style.display = 'none';
   });
-
-  window.installPWA = () => {
+  window.installPWA = async () => {
       if (deferredPrompt) {
           deferredPrompt.prompt();
-          deferredPrompt.userChoice.then(() => {
-              deferredPrompt = null;
-              installMenuItem.classList.remove('show');
-          });
+          const choice = await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          if (choice.outcome === 'accepted') installMenuItem.style.display = 'none';
       } else {
           const ua = navigator.userAgent;
           let msg = "Browser menu (⋮) → 'Install app' click karein.";
@@ -482,7 +482,7 @@
       }
   };
   if (!isInstalled) {
-      setTimeout(() => { if (!isInstalled) installMenuItem.classList.add('show'); }, 1500);
+      setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
   }
   if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -490,89 +490,96 @@
       });
   }
 
-  // ===== ALERT / ERROR =====
-  window.alertMsg = (title, msg) => { 
-      document.getElementById('alert-title').innerText = title; 
-      document.getElementById('alert-msg').innerText = msg; 
-      document.getElementById('sys-alert').style.display = 'flex'; 
-  };
-  const errHndl = (e) => {
-      console.error(e);
-      let errMsg = e.message || "Action failed.";
-      if(e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
-          errMsg = "Email ya Password galat hai. Kripya naya account banayein ya sahi details dalein.";
-      } else if (errMsg.includes("PERMISSION_DENIED")) {
-          errMsg = "Permission Denied: Firebase Database Rules setup karna baki hai.";
+  // ===== NOTIFICATION PERMISSION =====
+  async function requestNotificationPermission() {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+          try {
+              const perm = await Notification.requestPermission();
+              if (perm === 'granted') {
+                  alertMsg("Notifications On", "Aapko naye notifications milenge.");
+              }
+          } catch(e) { console.warn(e); }
       }
-      alertMsg("Error", errMsg);
-  };
-  window.showAuth = (id) => { document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active')); document.getElementById(id).classList.add('active'); };
-
-  // ===== CLOUDINARY UPLOAD =====
-  async function uploadToCloudinary(file) {
-      const url = `https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('upload_preset', CFG.CLOUDINARY_UPLOAD_PRESET);
-      const response = await fetch(url, { method: 'POST', body: fd });
-      if (!response.ok) throw new Error('Cloudinary upload failed!');
-      return (await response.json()).secure_url;
+  }
+  function showNotification(title, body) {
+      // In-app popup
+      const popup = document.getElementById('notif-popup');
+      document.getElementById('notif-popup-title').innerText = title;
+      document.getElementById('notif-popup-msg').innerText = body;
+      popup.classList.add('show');
+      setTimeout(() => popup.classList.remove('show'), 4000);
+      // Browser notification (ring)
+      if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+              new Notification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'alpha-notif' });
+          } catch(e) { console.warn(e); }
+      }
   }
 
-  // ===== SUPABASE UPLOAD =====
-  window.uploadSupabasePDF = async () => {
-      const title = document.getElementById('sb-title').value.trim();
-      const folder = document.getElementById('sb-folder').value.trim() || 'General';
-      const fileEl = document.getElementById('sb-file');
-      if (!title) return alertMsg("Error", "Title required.");
-      if (!fileEl.files.length) return alertMsg("Error", "Select a PDF file.");
+  // ===== DARK MODE =====
+  window.toggleDarkMode = () => {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      localStorage.setItem('alpha-dark-mode', isDark ? '1' : '0');
+  };
+  if (localStorage.getItem('alpha-dark-mode') === '1') {
+      document.body.classList.add('dark-mode');
+  }
 
-      const file = fileEl.files[0];
-      if (!file.name.toLowerCase().endsWith('.pdf')) return alertMsg("Error", "Only PDF files allowed.");
-
-      alertMsg("Uploading", "Please wait while uploading to Supabase...");
-      try {
-          const safeFolder = folder.replace(/[^a-zA-Z0-9_-]/g, '_');
-          const timestamp = Date.now();
-          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const path = `${safeFolder}/${timestamp}_${safeName}`;
-
-          const { data, error } = await supabaseClient.storage
-              .from(CFG.SUPABASE_BUCKET)
-              .upload(path, file, { cacheControl: '3600', upsert: false });
-          if (error) throw error;
-
-          const { data: urlData } = supabaseClient.storage
-              .from(CFG.SUPABASE_BUCKET)
-              .getPublicUrl(data.path);
-
-          await push(ref(db, 'supabase_pdfs'), {
-              title,
-              folder: safeFolder,
-              path: data.path,
-              url: urlData.publicUrl,
-              ts: timestamp,
-              uploadedBy: auth.currentUser.email
-          });
-
-          alertMsg("Success", "PDF uploaded to Supabase & saved!");
-          document.getElementById('sb-title').value = '';
-          document.getElementById('sb-folder').value = '';
-          fileEl.value = '';
-      } catch (e) { errHndl(e); }
+  // ===== SHARE =====
+  window.shareApp = async () => {
+      if (navigator.share) {
+          try {
+              await navigator.share({ title: 'Alpha', text: 'Join Alpha!', url: location.href });
+          } catch(e) {}
+      } else {
+          try { await navigator.clipboard.writeText(location.href); alertMsg("Share", "Link copied!"); }
+          catch(e) { alertMsg("Share", location.href); }
+      }
   };
 
-  // ===== ANTI-HACK SECURE LOGIN =====
+  // ===== ESCAPE HTML =====
+  function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  window.escapeHtml = escapeHtml;
+
+  // ===== SIDEBAR =====
+  window.openSidebar = () => {
+      document.getElementById('sidebar').classList.add('active');
+      document.getElementById('sidebar-overlay').classList.add('active');
+  };
+  window.closeSidebar = () => {
+      document.getElementById('sidebar').classList.remove('active');
+      document.getElementById('sidebar-overlay').classList.remove('active');
+  };
+
+  // ===== LOGIN =====
   let isAppInitialized = false;
   onAuthStateChanged(auth, async (user) => {
       if(!isAppInitialized) {
           isAppInitialized = true;
           if (user) {
-              if(user.email === CFG.ADMIN_EMAIL) {
-                  launchAdmin();
+              const isAdminUser = user.email === CFG.ADMIN_EMAIL;
+              isAdmin = isAdminUser;
+              if (isAdminUser) {
+                  // Admin: same UI, but extra edit buttons
+                  uData = {
+                      name: 'Admin',
+                      username: 'admin',
+                      class: '12th',
+                      stream: 'Science (PCM)',
+                      medium: 'English',
+                      email: user.email,
+                      uid: user.uid,
+                      isAdmin: true
+                  };
+                  initApp(uData);
               } else {
                   const snap = await get(ref(db, 'users/' + user.uid));
-                  if(snap.exists()) { initUser(snap.val()); } 
+                  if(snap.exists()) { uData = snap.val(); initApp(uData); }
                   else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
               }
           } else {
@@ -587,9 +594,15 @@
       if(!e||!p) return alertMsg("Error", "Enter email and password.");
       try {
           const res = await signInWithEmailAndPassword(auth, e, p);
-          if(res.user.email === CFG.ADMIN_EMAIL) return launchAdmin();
-          const snap = await get(ref(db, 'users/' + res.user.uid));
-          if(snap.exists()) initUser(snap.val()); else showAuth('step-setup');
+          if(res.user.email === CFG.ADMIN_EMAIL) {
+              isAdmin = true;
+              uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: res.user.email, uid: res.user.uid, isAdmin: true };
+              initApp(uData);
+          } else {
+              const snap = await get(ref(db, 'users/' + res.user.uid));
+              if(snap.exists()) { uData = snap.val(); initApp(uData); }
+              else showAuth('step-setup');
+          }
       } catch(er) { errHndl(er); }
   };
 
@@ -609,256 +622,210 @@
       try {
           await set(ref(db, 'users/' + auth.currentUser.uid), obj);
           await set(ref(db, 'usernames/' + u), auth.currentUser.uid);
-          if(auth.currentUser.email === CFG.ADMIN_EMAIL) launchAdmin(); else initUser(obj);
+          uData = obj;
+          initApp(obj);
       } catch(er) { errHndl(er); }
   };
 
-  // ===== PROFILE MODAL & SETTINGS =====
-  window.openSidebar = () => { document.getElementById('sidebar').classList.add('active'); history.pushState({page: 'sidebar'}, ""); };
-  window.closeSidebar = () => { document.getElementById('sidebar').classList.remove('active'); };
-  window.openEditProfile = () => {
-      if(!uData) return;
-      document.getElementById('ed-name').value = uData.name; document.getElementById('ed-user').value = uData.username;
-      document.getElementById('ed-class').value = uData.class; document.getElementById('ed-stream').value = uData.stream;
-      document.getElementById('ed-medium').value = uData.medium;
-      document.getElementById('edit-profile-modal').style.display = 'flex';
-      closeSidebar(); history.pushState({page: 'edit'}, "");
-  };
-  window.closeEditProfile = () => { document.getElementById('edit-profile-modal').style.display = 'none'; };
-  window.updateProfile = async () => {
-      uData.name = document.getElementById('ed-name').value; uData.class = document.getElementById('ed-class').value;
-      uData.stream = document.getElementById('ed-stream').value; uData.medium = document.getElementById('ed-medium').value;
-      try { await set(ref(db, 'users/' + auth.currentUser.uid), uData); closeEditProfile(); populateProfileUI(); alertMsg("Success", "Profile Updated Successfully!"); } catch (e) { errHndl(e); }
-  };
-  window.openSettingsModal = () => { document.getElementById('settings-modal').style.display = 'flex'; closeSidebar(); history.pushState({page: 'settings'}, ""); }
-  window.changeTheme = (colorHex) => { document.documentElement.style.setProperty('--primary', colorHex); localStorage.setItem('appThemeColor', colorHex); alertMsg("Theme Updated", "App color changed successfully."); }
-  window.updateUserPassword = async () => {
-      const newPwd = document.getElementById('new-password').value;
-      if(newPwd.length < 6) return alertMsg("Error", "Password must be at least 6 characters.");
-      try { await updatePassword(auth.currentUser, newPwd); alertMsg("Success", "Password updated successfully!"); document.getElementById('new-password').value = ''; } 
-      catch (e) { if(e.code === 'auth/requires-recent-login') alertMsg("Error", "Please logout and login again to change password."); else errHndl(e); }
-  }
-  window.clearAppCache = () => { localStorage.clear(); alertMsg("Cache Cleared", "Restarting app..."); setTimeout(() => location.reload(), 1500); }
-
-  // ===== ADMIN PANEL =====
-  function launchAdmin() {
-      document.getElementById('auth-screen').style.display = 'none';
-      document.getElementById('admin-app').style.display = 'flex';
-      loadAdminData();
-  }
-  window.sendAdminNotification = async () => {
-      const t = document.getElementById('notif-title').value, m = document.getElementById('notif-msg').value;
-      if(!t || !m) return alertMsg("Error", "Fill Title and Message.");
-      try {
-          await push(ref(db, 'notifications'), { title: t, msg: m, ts: Date.now() });
-          alertMsg("Sent", "Global notification saved to list!");
-          document.getElementById('notif-title').value = ''; document.getElementById('notif-msg').value = '';
-      } catch(e) { errHndl(e); }
-  }
-  window.adminUpload = async (type) => {
-      let fileEl, linkEl, obj = { ts: Date.now() };
-      if(type === 'banners') {
-          obj.title = document.getElementById('ban-title').value; obj.sub = document.getElementById('ban-sub').value;
-          fileEl = document.getElementById('ban-file'); linkEl = document.getElementById('ban-link');
-      } else if(type === 'batches') {
-          obj.time = document.getElementById('bat-time').value; obj.sub = document.getElementById('bat-sub').value;
-          obj.link = document.getElementById('bat-link').value;
-          if(!obj.time||!obj.sub) return alertMsg("Error","Fill required fields.");
-          try { await push(ref(db, 'batches'), obj); alertMsg("Success","Batch Added!"); } catch(e){ errHndl(e); }
-          return;
-      } else if(type === 'toppers') {
-          obj.name = document.getElementById('top-name').value; obj.score = document.getElementById('top-score').value;
-          fileEl = document.getElementById('top-file'); linkEl = document.getElementById('top-link');
-      } else if(type === 'notes') {
-          obj.title = document.getElementById('not-title').value; obj.sub = document.getElementById('not-sub').value;
-          fileEl = document.getElementById('not-file'); linkEl = document.getElementById('not-link');
-      }
-      alertMsg("Processing", "Please wait while uploading...");
-      try {
-          if (fileEl && fileEl.files.length > 0) { obj.url = await uploadToCloudinary(fileEl.files[0]); } 
-          else if (linkEl && linkEl.value.trim() !== '') { obj.url = linkEl.value.trim(); } 
-          else { return alertMsg("Error", "Provide a File OR a Link."); }
-          await push(ref(db, type), obj);
-          alertMsg("Success", "Uploaded & Saved Successfully!");
-          if(fileEl) fileEl.value = ''; if(linkEl) linkEl.value = '';
-      } catch(e) { errHndl(e); }
-  };
-
-  function loadAdminData() {
-      // Clean old listeners
-      adminUnsubs.forEach(u => { try { u(); } catch(_){} });
-      adminUnsubs = [];
-
-      const types = ['banners','batches','toppers','notes','notifications','supabase_pdfs'];
-      types.forEach(t => {
-          const unsub = onValue(ref(db, t), snap => {
-              const listId = t === 'notifications' ? 'list-notifs' : (t === 'supabase_pdfs' ? 'list-sb-pdfs' : 'list-'+t);
-              const list = document.getElementById(listId);
-              if(!list) return; list.innerHTML = '';
-              snap.forEach(c => {
-                  let d = c.val(); let txt = d.title || d.name || d.sub || d.time;
-                  list.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px;"><b>${escapeHtml(txt)}</b> <button class="btn-danger" onclick="delNode('${t}/${c.key}')">Del</button></div>`;
-              });
-          });
-          adminUnsubs.push(unsub);
-      });
-      window.loadAdminUsers = () => {
-          const q = document.getElementById('ad-search-user').value.toLowerCase();
-          const unsub = onValue(ref(db, 'users'), snap => {
-              const list = document.getElementById('list-users'); list.innerHTML = '';
-              snap.forEach(c => {
-                  let u = c.val();
-                  if(u && u.username && u.username.toLowerCase().includes(q)) {
-                      list.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px;"><div><b>${escapeHtml(u.name)}</b><br><small>@${escapeHtml(u.username)}</small></div> <button class="btn-danger" onclick="delNode('users/${c.key}'); delNode('usernames/${u.username}')">Block</button></div>`;
-                  }
-              });
-          });
-          adminUnsubs.push(unsub);
-      };
-      loadAdminUsers();
-  }
-  window.delNode = (path) => { remove(ref(db, path)); alertMsg("Deleted", "Item removed successfully."); };
-
-  // ===== ESCAPE HTML (XSS prevention) =====
-  function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-  }
-  window.escapeHtml = escapeHtml;
-
-  // ===== USER APP =====
-  function initUser(data) {
-      uData = data; populateProfileUI();
+  // ===== INIT APP =====
+  function initApp(data) {
+      uData = data;
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('main-app').style.display = 'flex';
-      fetchUIData(); initCommunity(); initNotificationSystem();
-  }
-  
-  function initNotificationSystem() {
-      onValue(ref(db, 'notifications'), snap => {
-          allNotifs = [];
-          snap.forEach(c => allNotifs.push(c.val()));
-          allNotifs.reverse(); 
-          let lastSeen = Number(localStorage.getItem('lastSeenNotif') || 0);
-          let hasNew = allNotifs.length > 0 && Number(allNotifs[0].ts) > lastSeen;
-          document.getElementById('bell-dot').style.display = hasNew ? 'block' : 'none';
-      });
+      document.getElementById('head-title').innerText = 'Alpha';
+      populateProfileUI();
+      setupAdminUI();
+      requestNotificationPermission();
+      loadBanners();
+      loadToppers();
+      loadBatches();
+      loadNotes();
+      loadSupabasePDFs();
+      initNotificationSystem();
+      initCommunity();
+      renderClassSwitcher();
+      if (isAdmin) usersMenuItem.style.display = 'flex';
+      else usersMenuItem.style.display = 'none';
   }
 
-  window.openNotifModal = () => {
-      const listUI = document.getElementById('notif-list-ui');
-      listUI.innerHTML = '';
-      if(allNotifs.length === 0) {
-          listUI.innerHTML = '<p style="color:#888; text-align:center;">No notifications yet.</p>';
-      } else {
-          allNotifs.forEach(n => {
-              let d = new Date(n.ts).toLocaleDateString() + ' ' + new Date(n.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-              listUI.innerHTML += `<div style="border-bottom:1px solid var(--border); padding:12px 0;">
-                  <b style="color:var(--text-color); font-size:15px;">${escapeHtml(n.title)}</b>
-                  <p style="font-size:13px; color:#888; margin:5px 0;">${escapeHtml(n.msg)}</p>
-                  <small style="font-size:11px; color:var(--primary);">${d}</small>
-              </div>`;
-          });
+  function setupAdminUI() {
+      // Admin edit buttons
+      if (isAdmin) {
+          // Banner edit
+          document.getElementById('ui-admin-edit-banner').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminUpload('banners')">＋ Add Banner</button></div>`;
+          // Toppers
+          document.getElementById('ui-admin-edit-toppers').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminUpload('toppers')">＋ Add Topper</button></div>`;
+          // Batches
+          document.getElementById('ui-admin-edit-batches').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminUpload('batches')">＋ Add Batch</button></div>`;
+          // Notes
+          document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminUpload('notes')">＋ Note</button> <button class="admin-edit-btn" onclick="openAdminUpload('pdfs')">＋ PDF</button>`;
       }
-      document.getElementById('notif-modal').style.display = 'flex';
-      history.pushState({page: 'notif'}, "");
-      document.getElementById('bell-dot').style.display = 'none'; 
-      if(allNotifs.length > 0) localStorage.setItem('lastSeenNotif', String(allNotifs[0].ts));
+  }
+
+  // ===== ADMIN UPLOAD MODAL (inline via prompt) =====
+  window.openAdminUpload = (type) => {
+      if (!isAdmin) return alertMsg("Error", "Admin only.");
+      if (type === 'banners') {
+          const title = prompt("Banner Title:");
+          if (!title) return;
+          const sub = prompt("Subtitle:") || '';
+          const url = prompt("Image URL (or upload via Cloudinary):");
+          if (!url) return;
+          push(ref(db, 'banners'), { title, sub, url, ts: Date.now() }).then(() => alertMsg("Success", "Banner added!"));
+      } else if (type === 'toppers') {
+          const name = prompt("Student Name:"); if (!name) return;
+          const score = prompt("Score (e.g. 98%):"); if (!score) return;
+          const url = prompt("Photo URL:"); if (!url) return;
+          push(ref(db, 'toppers'), { name, score, url, ts: Date.now() }).then(() => alertMsg("Success", "Topper added!"));
+      } else if (type === 'batches') {
+          const time = prompt("Time (e.g. 10:00 AM):"); if (!time) return;
+          const sub = prompt("Subject/Batch:"); if (!sub) return;
+          const link = prompt("Live Link:") || '';
+          push(ref(db, 'batches'), { time, sub, link, ts: Date.now() }).then(() => alertMsg("Success", "Batch added!"));
+      } else if (type === 'notes') {
+          const title = prompt("Note Title:"); if (!title) return;
+          const sub = prompt("Subject (Physics/Chemistry/Maths/English):") || 'General';
+          const url = prompt("PDF URL:"); if (!url) return;
+          push(ref(db, 'notes'), { title, sub, url, ts: Date.now() }).then(() => alertMsg("Success", "Note added!"));
+      } else if (type === 'pdfs') {
+          const title = prompt("PDF Title:"); if (!title) return;
+          const folder = prompt("Folder (e.g. Physics):") || 'General';
+          const url = prompt("PDF URL (Supabase/Drive):"); if (!url) return;
+          push(ref(db, 'supabase_pdfs'), { title, folder, url, ts: Date.now(), uploadedBy: auth.currentUser.email }).then(() => alertMsg("Success", "PDF added!"));
+      }
   };
 
+  // ===== ADMIN: users list =====
+  window.openUsersList = () => {
+      if (!isAdmin) return;
+      closeSidebar();
+      navTo('profile', document.querySelectorAll('.nav-item')[4]);
+      // Simple list in profile page? Better: alert with usernames
+      onValue(ref(db, 'users'), snap => {
+          let list = [];
+          snap.forEach(c => { let u = c.val(); if(u && u.username) list.push(`@${u.username} (${u.name}, ${u.class})`); });
+          alertMsg("All Users (" + list.length + ")", list.join('\n') || 'No users');
+      }, { onlyOnce: true });
+  };
+
+  // ===== PROFILE UI =====
   function populateProfileUI() {
       if(!uData) return;
-      document.getElementById('side-name').innerText = uData.name; document.getElementById('side-av').innerText = uData.name[0].toUpperCase();
-      document.getElementById('prof-name').innerText = uData.name; document.getElementById('prof-user').innerText = "@" + uData.username;
-      document.getElementById('prof-av').innerText = uData.name[0].toUpperCase();
-      document.getElementById('prof-class').innerText = uData.class; document.getElementById('prof-stream').innerText = uData.stream; document.getElementById('prof-medium').innerText = uData.medium;
+      document.getElementById('side-name').innerText = uData.name;
+      document.getElementById('side-av').innerText = (uData.name || 'U')[0].toUpperCase();
+      document.getElementById('prof-name').innerText = uData.name;
+      document.getElementById('prof-user').innerText = "@" + uData.username;
+      document.getElementById('prof-av').innerText = (uData.name || 'U')[0].toUpperCase();
+      document.getElementById('prof-class').innerText = uData.class;
+      document.getElementById('prof-stream').innerText = uData.stream;
+      document.getElementById('prof-medium').innerText = uData.medium;
   }
 
-  function fetchUIData() {
-      // Banners (with interval cleanup)
+  // ===== CLASS SWITCHER (home page) =====
+  const CLASSES = ['9th', '10th', '11th', '12th', 'Dropper'];
+  function renderClassSwitcher() {
+      const el = document.getElementById('ui-class-switcher');
+      el.innerHTML = '';
+      CLASSES.forEach(cls => {
+          const chip = document.createElement('div');
+          chip.className = 'class-chip' + (cls === currentClass ? ' active' : '');
+          chip.textContent = cls;
+          chip.onclick = () => { currentClass = cls; renderClassSwitcher(); refreshForClass(); };
+          el.appendChild(chip);
+      });
+  }
+  function refreshForClass() {
+      loadBatches();
+      loadSupabasePDFs();
+      loadNotes();
+      initCommunity();
+  }
+
+  // ===== BANNERS =====
+  function loadBanners() {
       onValue(ref(db, 'banners'), snap => {
           const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
-          snap.forEach(c => { let b = c.val(); sl.innerHTML += `<div class="slide" style="background-image:url('${escapeHtml(b.url)}')"><h2 style="z-index:10;">${escapeHtml(b.title)}</h2><p style="z-index:10;">${escapeHtml(b.sub)}</p></div>`; });
-          if(sl.innerHTML!==''){
+          snap.forEach(c => {
+              let b = c.val();
+              sl.innerHTML += `<div class="slide" style="background-image:url('${escapeHtml(b.url)}')"><h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.sub)}</p></div>`;
+          });
+          if(sl.innerHTML !== '') {
               sl.firstChild.classList.add('active');
               if (bannerInterval) clearInterval(bannerInterval);
-              bannerInterval = setInterval(()=>{
+              bannerInterval = setInterval(() => {
                   let act = sl.querySelector('.active');
-                  if(act && act.nextSibling){ act.classList.remove('active'); act.nextSibling.classList.add('active'); }
+                  if(act && act.nextSibling) { act.classList.remove('active'); act.nextSibling.classList.add('active'); }
                   else if(act) { act.classList.remove('active'); sl.firstChild.classList.add('active'); }
               }, 3500);
           }
       });
-      // Toppers
+  }
+  function loadToppers() {
       onValue(ref(db, 'toppers'), snap => {
           const d = document.getElementById('ui-toppers'); d.innerHTML = '';
-          snap.forEach(c => { 
-              let t = c.val(); 
-              d.innerHTML += `<div class="topper-box"><img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`; 
+          snap.forEach(c => {
+              let t = c.val();
+              d.innerHTML += `<div class="topper-box"><img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`;
           });
       });
-      // Batches
+  }
+  function loadBatches() {
       onValue(ref(db, 'batches'), snap => {
-          const d = document.getElementById('ui-batches'); d.innerHTML = ''; let first = null;
-          snap.forEach(c => { 
-              let b = c.val(); if(!first) first = b;
-              let hasLink = b.link && /^https?:\/\//.test(b.link);
-              d.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="joinBatch('${escapeHtml(b.link||'')}')"><span style="color:#888;">${escapeHtml(b.time)}</span><span style="color:var(--primary); font-weight:bold;">${escapeHtml(b.sub)}</span></div>`; 
+          const d = document.getElementById('ui-batches'); d.innerHTML = '';
+          let first = null;
+          snap.forEach(c => {
+              let b = c.val();
+              if (!first) first = b;
+              d.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="joinBatch('${escapeHtml(b.link||'')}')"><span style="color:var(--text-muted);">${escapeHtml(b.time)}</span><span style="color:var(--primary); font-weight:bold;">${escapeHtml(b.sub)}</span></div>`;
           });
-          if(first) {
-              document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${escapeHtml(first.sub)}</b><p style="color:#888; font-size:12px; margin-top:5px;">${escapeHtml(first.time)}</p><button class="btn" style="padding:10px;" onclick="joinBatch('${escapeHtml(first.link||'')}')">Join Class</button></div>`;
+          if (first) {
+              document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${escapeHtml(first.sub)}</b><p style="color:var(--text-muted); font-size:12px; margin-top:5px;">${escapeHtml(first.time)}</p><button class="btn" style="padding:10px;" onclick="joinBatch('${escapeHtml(first.link||'')}')">Join Class</button></div>`;
+          } else {
+              document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled.</p>';
           }
       });
-      // Notes (Cloudinary/Firebase)
+  }
+  function loadNotes() {
       onValue(ref(db, 'notes'), snap => {
           const d = document.getElementById('ui-notes'); d.innerHTML = '';
-          snap.forEach(c => { 
-              let n = c.val(); 
-              let hasUrl = n.url && /^https?:\/\//.test(n.url);
-              d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div><i class="fa-solid fa-download" style="color:var(--primary); font-size:24px;"></i></div>`; 
+          snap.forEach(c => {
+              let n = c.val();
+              if (n.class && n.class !== currentClass) return; // filter by class if set
+              d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div><i class="fa-solid fa-download" style="color:var(--primary); font-size:24px;"></i></div>`;
           });
+          if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted);">No notes yet.</p>';
       });
-      // Supabase PDFs in Library
+  }
+  function loadSupabasePDFs() {
       onValue(ref(db, 'supabase_pdfs'), snap => {
           const d = document.getElementById('ui-sb-pdfs'); d.innerHTML = '';
           let count = 0;
           snap.forEach(c => {
-              count++;
               let p = c.val();
+              if (p.class && p.class !== currentClass) return;
+              count++;
               const title = p.title || 'Untitled';
-              const sub = (p.folder || 'General');
+              const sub = p.folder || 'General';
               d.innerHTML += `<div class="pdf-item" onclick="openSupabasePDF('${escapeHtml(p.url)}', '${escapeHtml(title)}')">
                   <div class="pdf-icon">📄</div>
                   <div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}</div></div>
-                  <i class="fa-solid fa-chevron-right" style="color:#888;"></i>
+                  <i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i>
               </div>`;
           });
-          if (count === 0) d.innerHTML = '<p style="color:#888; font-size:13px; padding:10px;">No PDFs yet.</p>';
+          if (count === 0) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px; padding:10px;">No PDFs yet.</p>';
       });
   }
 
-  // Safe batch join
   window.joinBatch = (link) => {
-      if (link && /^https?:\/\//.test(link)) {
-          window.open(link, '_blank', 'noopener,noreferrer');
-      } else {
-          alertMsg('Notice', 'No live link added yet.');
-      }
+      if (link && /^https?:\/\//.test(link)) window.open(link, '_blank', 'noopener,noreferrer');
+      else alertMsg('Notice', 'No live link added yet.');
   };
   window.openNote = (url) => {
-      if (url && /^https?:\/\//.test(url)) {
-          window.open(url, '_blank', 'noopener,noreferrer');
-      } else {
-          alertMsg('Notice', 'No PDF attached.');
-      }
+      if (url && /^https?:\/\//.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
+      else alertMsg('Notice', 'No PDF attached.');
   };
 
-  // ===== SUPABASE PDF VIEWER =====
+  // ===== PDF VIEWER =====
   window.openSupabasePDF = async (url, title) => {
       document.getElementById('pdf-title').textContent = title || 'PDF';
       document.getElementById('pdf-viewer').classList.add('active');
@@ -886,7 +853,6 @@
           alertMsg('PDF Error', err.message);
       }
   };
-
   async function renderPDFPage(pageNum) {
       if (renderedPages.has(pageNum)) return;
       renderedPages.add(pageNum);
@@ -906,7 +872,6 @@
       pdfPagesEl.appendChild(canvas);
       await page.render({ canvasContext: ctx, viewport }).promise;
   }
-
   function setupPDFObserver() {
       if (pdfObserver) pdfObserver.disconnect();
       const pdfPagesEl = document.getElementById('pdf-pages');
@@ -925,7 +890,6 @@
       }, { root: pdfPagesEl, rootMargin: '300px' });
       pdfPagesEl.querySelectorAll('canvas').forEach(c => pdfObserver.observe(c));
   }
-
   window.closePDF = () => {
       document.getElementById('pdf-viewer').classList.remove('active');
       document.getElementById('pdf-pages').innerHTML = '';
@@ -935,31 +899,75 @@
       if (currentBlobUrl) { URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
   };
 
-  // ===== COMMUNITY =====
-  window.sendFriendReq = async () => {
-      const q = document.getElementById('search-peer').value.toLowerCase().trim();
-      if(!q || q === uData.username) return alertMsg("Error", "Invalid username.");
-      try {
-          const snap = await get(ref(db, 'usernames/'+q));
-          if(!snap.exists()) return alertMsg("Not Found", "No student found with username @" + q);
-          await set(ref(db, `requests/${q}/${uData.username}`), { status: 'pending', ts: Date.now() });
-          alertMsg("Sent", "Friend Request sent to @" + q); 
-          document.getElementById('search-peer').value = '';
-      } catch (e) { errHndl(e); }
+  // ===== NOTIFICATIONS (with sound/ring) =====
+  function initNotificationSystem() {
+      onValue(ref(db, 'notifications'), snap => {
+          allNotifs = [];
+          snap.forEach(c => allNotifs.push(c.val()));
+          allNotifs.reverse();
+          let lastSeen = Number(localStorage.getItem('lastSeenNotif') || 0);
+          let hasNew = allNotifs.length > 0 && Number(allNotifs[0].ts) > lastSeen;
+          document.getElementById('bell-dot').style.display = hasNew ? 'block' : 'none';
+          if (hasNew) {
+              const n = allNotifs[0];
+              showNotification(n.title || 'New Notification', n.msg || '');
+              localStorage.setItem('lastSeenNotif', String(n.ts));
+          }
+      });
+  }
+  window.openNotifModal = () => {
+      const listUI = document.getElementById('notif-list-ui');
+      listUI.innerHTML = '';
+      if (allNotifs.length === 0) {
+          listUI.innerHTML = '<p style="color:var(--text-muted); text-align:center;">No notifications yet.</p>';
+      } else {
+          allNotifs.forEach(n => {
+              let d = new Date(n.ts).toLocaleDateString() + ' ' + new Date(n.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+              listUI.innerHTML += `<div style="border-bottom:1px solid var(--border); padding:12px 0;">
+                  <b style="color:var(--text-color); font-size:15px;">${escapeHtml(n.title)}</b>
+                  <p style="font-size:13px; color:var(--text-muted); margin:5px 0;">${escapeHtml(n.msg)}</p>
+                  <small style="font-size:11px; color:var(--primary);">${d}</small>
+              </div>`;
+          });
+      }
+      document.getElementById('notif-modal').style.display = 'flex';
+      document.getElementById('bell-dot').style.display = 'none';
+      if (allNotifs.length > 0) localStorage.setItem('lastSeenNotif', String(allNotifs[0].ts));
   };
 
+  // ===== COMMUNITY (Suggestion based, no request/confirm) =====
   function initCommunity() {
-      onValue(ref(db, `requests/${uData.username}`), snap => {
-          const reqDiv = document.getElementById('ui-requests'); reqDiv.innerHTML = '';
-          let count = 0;
-          snap.forEach(c => {
-              if(c.val().status === 'pending') {
-                  count++;
-                  reqDiv.innerHTML += `<div class="req-row"><div class="avatar-circle">${escapeHtml(c.key[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(c.key)}</b></div> <button class="btn" style="width:auto; padding:8px 15px; margin:0;" onclick="acceptReq('${escapeHtml(c.key)}')">Accept</button></div>`;
+      // Load all users of same class → show as suggestions (excluding self and existing chats)
+      onValue(ref(db, 'users'), snap => {
+          const sDiv = document.getElementById('ui-suggestions');
+          sDiv.innerHTML = '';
+          let existingPeers = new Set();
+          // Read current peers
+          get(ref(db, `peers/${uData.username}`)).then(peerSnap => {
+              peerSnap.forEach(c => existingPeers.add(c.key));
+              let suggestions = [];
+              snap.forEach(c => {
+                  const u = c.val();
+                  if (!u || !u.username) return;
+                  if (u.username === uData.username) return;
+                  if (u.class !== currentClass) return;
+                  if (existingPeers.has(u.username)) return;
+                  suggestions.push(u);
+              });
+              if (suggestions.length === 0) {
+                  sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No classmates to suggest yet.</p>';
+              } else {
+                  suggestions.forEach(u => {
+                      sDiv.innerHTML += `<div class="suggestion-row">
+                          <div class="avatar-circle" style="width:40px; height:40px; font-size:16px; margin-right:12px;">${escapeHtml(u.name[0].toUpperCase())}</div>
+                          <div class="s-info"><b>${escapeHtml(u.name)}</b><small>@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</small></div>
+                          <button class="suggestion-btn" onclick="startChatWith('${escapeHtml(u.username)}')">Chat</button>
+                      </div>`;
+                  });
               }
           });
-          if(count===0) reqDiv.innerHTML = '<p style="color:#888; font-size:13px;">No pending requests.</p>';
       });
+      // Load existing peers (chat list)
       onValue(ref(db, `peers/${uData.username}`), snap => {
           const pDiv = document.getElementById('ui-peers'); pDiv.innerHTML = '';
           let count = 0;
@@ -968,16 +976,16 @@
               let p = c.val();
               pDiv.innerHTML += `<div class="chat-row" onclick="openChat('${escapeHtml(p.room)}', '${escapeHtml(c.key)}')"><div class="avatar-circle">${escapeHtml(c.key[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(c.key)}</b></div></div>`;
           });
-          if(count===0) pDiv.innerHTML = '<p style="color:#888; font-size:13px;">No active chats.</p>';
+          if (count === 0) pDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No active chats. Start from suggestions above.</p>';
       });
   }
 
-  window.acceptReq = async (peerUsername) => {
+  window.startChatWith = async (peerUsername) => {
       const room = [uData.username, peerUsername].sort().join('_');
       try {
           await set(ref(db, `peers/${uData.username}/${peerUsername}`), { room: room });
           await set(ref(db, `peers/${peerUsername}/${uData.username}`), { room: room });
-          await remove(ref(db, `requests/${uData.username}/${peerUsername}`));
+          openChat(room, peerUsername);
       } catch(e) { errHndl(e); }
   };
 
@@ -985,9 +993,7 @@
       activeRoom = roomId;
       document.getElementById('chat-peer-name').innerText = "@" + peerName;
       document.getElementById('private-chat-window').classList.add('open');
-      history.pushState({page: 'chat'}, "");
       const flow = document.getElementById('chat-msgs'); flow.innerHTML = '';
-      // Cleanup previous listener
       if (chatUnsub) { try { chatUnsub(); } catch(_){} chatUnsub = null; }
       chatUnsub = onValue(ref(db, `messages/${roomId}`), snap => {
           if(activeRoom !== roomId) return;
@@ -996,9 +1002,9 @@
               let m = c.val();
               let isMe = m.from === uData.username;
               let content = '';
-              if(m.type === 'file') {
+              if (m.type === 'file') {
                   const safeUrl = /^https?:\/\//.test(m.data) ? m.data : '#';
-                  if(/\.(jpg|jpeg|png|gif|webp)(\?|$)/i.test(safeUrl) || safeUrl.includes('image/upload')) {
+                  if (/\.(jpg|jpeg|png|gif|webp)(\?|$)/i.test(safeUrl) || safeUrl.includes('image/upload')) {
                       content = `<img src="${escapeHtml(safeUrl)}" onclick="window.open('${escapeHtml(safeUrl)}', '_blank', 'noopener')">`;
                   } else {
                       content = `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:inherit; font-weight:bold; text-decoration:underline;">📎 Download Attachment</a>`;
@@ -1011,23 +1017,23 @@
           flow.scrollTop = flow.scrollHeight;
       });
   };
-  window.closeChat = (triggerBack = false) => { 
-      document.getElementById('private-chat-window').classList.remove('open'); 
-      activeRoom = null; 
+  window.closeChat = (triggerBack = false) => {
+      document.getElementById('private-chat-window').classList.remove('open');
+      activeRoom = null;
       if (chatUnsub) { try { chatUnsub(); } catch(_){} chatUnsub = null; }
-      if(triggerBack) window.history.back(); 
+      if (triggerBack) window.history.back();
   };
   window.sendChatMsg = () => {
       const i = document.getElementById('chat-input');
-      if(i.value.trim() !== '' && activeRoom) {
+      if (i.value.trim() !== '' && activeRoom) {
           push(ref(db, `messages/${activeRoom}`), { from: uData.username, data: i.value, type: 'text', ts: Date.now() }).catch(errHndl);
           i.value = '';
       }
   };
   window.sendChatFile = async () => {
       const file = document.getElementById('chat-file').files[0];
-      if(!file || !activeRoom) return;
-      alertMsg("Uploading", "Sending file via Cloudinary... Please wait.");
+      if (!file || !activeRoom) return;
+      alertMsg("Uploading", "Sending file...");
       try {
           const url = await uploadToCloudinary(file);
           await push(ref(db, `messages/${activeRoom}`), { from: uData.username, data: url, type: 'file', ts: Date.now() });
@@ -1036,38 +1042,74 @@
       } catch(e) { errHndl(e); }
   };
 
-  window.onpopstate = function(e) {
-      if(document.getElementById('private-chat-window').classList.contains('open')) {
-          closeChat(false);
-      } else if (document.getElementById('edit-profile-modal').style.display === 'flex') {
+  async function uploadToCloudinary(file) {
+      const url = `https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', CFG.CLOUDINARY_UPLOAD_PRESET);
+      const response = await fetch(url, { method: 'POST', body: fd });
+      if (!response.ok) throw new Error('Upload failed!');
+      return (await response.json()).secure_url;
+  }
+
+  // ===== PROFILE EDIT =====
+  window.openEditProfile = () => {
+      if (!uData) return;
+      document.getElementById('ed-name').value = uData.name;
+      document.getElementById('ed-user').value = uData.username;
+      document.getElementById('ed-class').value = uData.class;
+      document.getElementById('ed-stream').value = uData.stream;
+      document.getElementById('ed-medium').value = uData.medium;
+      document.getElementById('edit-profile-modal').style.display = 'flex';
+      closeSidebar();
+  };
+  window.closeEditProfile = () => { document.getElementById('edit-profile-modal').style.display = 'none'; };
+  window.updateProfile = async () => {
+      if (!uData.uid || isAdmin) return alertMsg("Error", "Admin profile can't be edited.");
+      uData.name = document.getElementById('ed-name').value;
+      uData.class = document.getElementById('ed-class').value;
+      uData.stream = document.getElementById('ed-stream').value;
+      uData.medium = document.getElementById('ed-medium').value;
+      try {
+          await set(ref(db, 'users/' + auth.currentUser.uid), uData);
           closeEditProfile();
-      } else if (document.getElementById('notif-modal').style.display === 'flex') {
-          document.getElementById('notif-modal').style.display = 'none';
-      } else if (document.getElementById('settings-modal').style.display === 'flex') {
-          document.getElementById('settings-modal').style.display = 'none';
-      } else if (document.getElementById('sidebar').classList.contains('active')) {
-          closeSidebar();
-      } else if (document.getElementById('pdf-viewer').classList.contains('active')) {
-          closePDF();
-      }
+          populateProfileUI();
+          alertMsg("Success", "Profile Updated!");
+      } catch(e) { errHndl(e); }
+  };
+
+  // ===== SETTINGS =====
+  window.openSettingsModal = () => { document.getElementById('settings-modal').style.display = 'flex'; closeSidebar(); };
+  window.changeTheme = (colorHex) => { document.documentElement.style.setProperty('--primary', colorHex); localStorage.setItem('appThemeColor', colorHex); alertMsg("Theme Updated", "Color changed!"); };
+  window.updateUserPassword = async () => {
+      const newPwd = document.getElementById('new-password').value;
+      if (newPwd.length < 6) return alertMsg("Error", "Password must be 6+ chars.");
+      try { await updatePassword(auth.currentUser, newPwd); alertMsg("Success", "Password updated!"); document.getElementById('new-password').value = ''; }
+      catch(e) { if(e.code === 'auth/requires-recent-login') alertMsg("Error", "Logout & login again."); else errHndl(e); }
+  };
+  window.clearAppCache = () => { localStorage.clear(); alertMsg("Cache Cleared", "Restarting..."); setTimeout(() => location.reload(), 1500); };
+
+  // ===== NAV =====
+  window.navTo = (tab, el) => {
+      document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-'+tab).classList.add('active');
+      if (el) el.classList.add('active');
+      const t = {'home':'Alpha', 'batch':'Timetable', 'notes':'Library', 'community':'Classmates', 'profile':'Profile'};
+      document.getElementById('head-title').innerText = t[tab];
+  };
+
+  // ===== BACK BUTTON =====
+  window.onpopstate = function() {
+      if (document.getElementById('private-chat-window').classList.contains('open')) closeChat(false);
+      else if (document.getElementById('edit-profile-modal').style.display === 'flex') closeEditProfile();
+      else if (document.getElementById('notif-modal').style.display === 'flex') document.getElementById('notif-modal').style.display = 'none';
+      else if (document.getElementById('settings-modal').style.display === 'flex') document.getElementById('settings-modal').style.display = 'none';
+      else if (document.getElementById('sidebar').classList.contains('active')) closeSidebar();
+      else if (document.getElementById('pdf-viewer').classList.contains('active')) closePDF();
   };
 
   window.logout = async () => { await signOut(auth); location.reload(); };
-</script>
-
-<script>
-    function navTo(tab, el) {
-        document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
-        document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-        document.getElementById('page-'+tab).classList.add('active'); el.classList.add('active');
-        const t = {'home':'EduApp Pro', 'batch':'Timetable', 'notes':'Library', 'community':'Peer Chat', 'profile':'Profile'};
-        document.getElementById('head-title').innerText = t[tab];
-    }
-    function switchAdminTab(tab, el) {
-        document.querySelectorAll('#admin-app .page-content').forEach(p=>p.classList.remove('active'));
-        document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('active'));
-        document.getElementById(tab).classList.add('active'); el.classList.add('active');
-    }
 </script>
 </body>
 </html>
