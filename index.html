@@ -1,810 +1,708 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>EduApp Pro - Ultimate Secure Edition</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        :root { --primary: #4e54c8; --primary-light: #8f94fb; --bg-color: #f4f7f6; --text-color: #333; --card-bg: #fff; --nav-bg: #fff; --danger: #ff4757; --border: rgba(0,0,0,0.08); }
-        .dark-mode { --bg-color: #121212; --text-color: #f4f4f4; --card-bg: #1e1e1e; --nav-bg: #1a1a1a; --border: rgba(255,255,255,0.08); }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
-        
-        /* FIXED: height 100dvh used for mobile browser address bar compatibility */
-        body { background-color: #111; display: flex; justify-content: center; height: 100vh; height: 100dvh; overflow: hidden; margin: 0; }
-        
-        .app-container { width: 100%; max-width: 420px; height: 100%; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
-        
-        /* Splash & Alerts */
-        #splash-screen { position:absolute; top:0; left:0; width:100%; height:100%; background:var(--bg-color); z-index:9999999; display:flex; align-items:center; justify-content:center; flex-direction:column; }
-        #sys-alert { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 99999999; display: none; align-items: center; justify-content: center; }
-        .alert-box { background: var(--card-bg); width: 85%; max-height:80vh; overflow-y:auto; border-radius: 20px; padding: 25px; text-align: center; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); animation: pop 0.3s forwards; position: relative; }
-        @keyframes pop { to { transform: scale(1); } }
-        
-        /* Inputs & Buttons */
-        input, select, textarea { width: 100%; padding: 14px; margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-color); color: var(--text-color); font-size: 14px; outline: none; transition: 0.3s; }
-        input:focus, select:focus { border-color: var(--primary); }
-        .btn { background: var(--primary); color: white; border: none; padding: 15px; width: 100%; border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: bold; margin-top: 10px; transition: 0.2s; }
-        .btn:active { transform: scale(0.95); }
-        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); padding: 13px; width: 100%; border-radius: 12px; font-weight: bold; margin-top: 10px; }
-        .btn-danger { background: rgba(255,71,87,0.1); color: var(--danger); border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .file-upload-box { border: 2px dashed var(--primary); padding: 15px; text-align: center; border-radius: 12px; margin: 10px 0; color: var(--primary); cursor: pointer; position: relative; font-weight: bold; }
-        .file-upload-box input { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; cursor: pointer; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>Alpha Notes — Educational Portal</title>
 
-        /* Screens */
-        #auth-screen, #main-app, #admin-app, #edit-profile-modal, #notif-modal, #settings-modal { display: none; height: 100%; flex-direction: column; background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100; }
-        #notif-modal, #settings-modal, #edit-profile-modal { z-index: 9999; }
-        .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; }
-        .auth-step.active { display: flex; animation: slideUp 0.4s; }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
 
-        /* Header & Nav */
-        header { background: var(--card-bg); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
-        header i { font-size: 22px; color: var(--primary); cursor: pointer; position: relative; }
-        .bell-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; background: var(--danger); border-radius: 50%; display: none; border: 2px solid var(--card-bg); }
-        
-        /* FIXED: Bottom Nav Position */
-        .bottom-nav { background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0 15px; border-top: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
-        .nav-item { text-align: center; color: #aaa; cursor: pointer; font-size: 11px; font-weight: 600; width: 60px; transition: 0.3s; }
-        .nav-item i { display: block; font-size: 22px; margin-bottom: 4px; }
-        .nav-item.active { color: var(--primary); transform: translateY(-3px); }
-        .page-content { flex: 1; overflow-y: auto; padding: 15px; display: none; }
-        .page-content.active { display: block; animation: slideUp 0.3s; }
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-elev: #1e293b;
+      --bg-elev-2: #334155;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 12px;
+    }
+    .light {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-elev-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-2: #0369a1;
+    }
 
-        /* Sidebar */
-        #sidebar { position: absolute; top: 0; left: -300px; width: 280px; height: 100%; background: var(--card-bg); box-shadow: 5px 0 30px rgba(0,0,0,0.3); transition: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); z-index: 200; padding: 60px 20px; }
-        #sidebar.active { left: 0; }
-        .menu-item { padding: 15px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 15px; font-weight: 500; margin-bottom: 5px; color: var(--text-color); }
-        .menu-item:hover { background: rgba(78, 84, 200, 0.1); color: var(--primary); }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
 
-        /* Cards & Sliders */
-        .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
-        .slider-container { width: 100%; height: 160px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; flex-shrink: 0; }
-        .slide { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; transition: 1s; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; color: white; }
-        .slide.active { opacity: 1; z-index: 2; }
-        .slide::after { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(0deg, rgba(0,0,0,0.8), transparent); z-index: -1; }
-        
-        /* TOPPER AVATAR ROW */
-        .horizontal-scroll { display: flex; gap: 15px; overflow-x: auto; padding: 5px 0 15px 0; scrollbar-width: none; flex-shrink: 0; }
-        .horizontal-scroll::-webkit-scrollbar { display: none; }
-        .topper-box { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
-        .topper-box img { width: 65px; height: 65px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); padding: 2px; margin-bottom: 5px; background: var(--card-bg); }
-        .topper-box b { font-size: 12px; color: var(--text-color); width: 75px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-        .topper-box small { font-size: 11px; color: var(--primary); font-weight: bold; }
-        
-        /* 1-on-1 Chat UI */
-        .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; }
-        .avatar-circle { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; }
-        
-        #private-chat-window { position: absolute; top: 0; left: 100%; width: 100%; height: 100%; background: var(--bg-color); z-index: 300; display: flex; flex-direction: column; transition: 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
-        #private-chat-window.open { left: 0; }
-        .msg-flow { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-        
-        .msg-wrap { display: flex; flex-direction: column; width: 100%; }
-        .sent-wrap { align-items: flex-end; }
-        .recv-wrap { align-items: flex-start; }
-        .bubble { width: fit-content; max-width: 75%; padding: 10px 15px; border-radius: 16px; font-size: 15px; word-wrap: break-word; white-space: pre-wrap; line-height: 1.4; }
-        .bubble img, .bubble video { width: 100%; max-width: 250px; border-radius: 10px; margin-top: 5px; }
-        .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
-        .recv-wrap .bubble { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
-        
-        .chat-input-bar { background: var(--card-bg); padding: 10px 15px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); flex-shrink: 0; }
-        
-        /* Admin UI */
-        .admin-tabs { display: flex; overflow-x: auto; gap: 10px; padding: 15px; background: var(--card-bg); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-        .admin-tabs::-webkit-scrollbar { display: none; }
-        .admin-tabs button { flex: 0 0 auto; padding: 8px 15px; border-radius: 20px; border: none; background: var(--bg-color); color: var(--text-color); font-weight: bold; cursor: pointer; }
-        .admin-tabs button.active { background: var(--primary); color: white; }
-    </style>
+    /* ===== APP SHELL ===== */
+    .app-shell {
+      display: flex; flex-direction: column;
+      height: 100dvh; max-width: 720px; margin: 0 auto;
+      background: var(--bg);
+    }
+
+    /* ===== TOP BAR ===== */
+    .topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .alpha-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 22px; color: var(--accent);
+      border: 1px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .topbar-title {
+      flex: 1; font-size: 1.05rem; font-weight: 700; color: var(--accent);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .topbar-btn {
+      background: transparent; border: none; color: var(--text);
+      font-size: 20px; cursor: pointer; padding: 6px;
+      border-radius: 8px;
+    }
+    .topbar-btn:hover { background: var(--bg-elev-2); }
+    .topbar-btn:active { transform: scale(0.92); }
+
+    /* ===== BREADCRUMB ===== */
+    .breadcrumb {
+      display: flex; align-items: center; gap: 6px;
+      padding: 10px 16px; background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px; color: var(--text-muted);
+      overflow-x: auto; white-space: nowrap;
+      scrollbar-width: none; flex-shrink: 0;
+    }
+    .breadcrumb::-webkit-scrollbar { display: none; }
+    .breadcrumb span.crumb {
+      color: var(--accent); cursor: pointer; font-weight: 600;
+    }
+    .breadcrumb span.crumb:active { opacity: 0.7; }
+    .breadcrumb .sep { color: var(--text-muted); }
+    .breadcrumb .current { color: var(--text); font-weight: 600; }
+
+    /* ===== SEARCH ===== */
+    .search-bar {
+      padding: 12px 16px; background: var(--bg-elev);
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .search-bar input {
+      width: 100%; padding: 11px 14px;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      font-size: 14px; outline: none;
+    }
+    .search-bar input:focus { border-color: var(--accent); }
+
+    /* ===== CONTENT AREA ===== */
+    .content {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 12px 16px 20px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .content::-webkit-scrollbar { width: 6px; }
+    .content::-webkit-scrollbar-thumb { background: var(--bg-elev-2); border-radius: 3px; }
+
+    /* ===== LIST ITEMS ===== */
+    .list-item {
+      display: flex; align-items: center; gap: 14px;
+      width: 100%; padding: 16px;
+      margin: 8px 0;
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      text-align: left; font-size: 15px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .list-item:active {
+      background: var(--bg-elev-2);
+      border-color: var(--accent);
+      transform: scale(0.98);
+    }
+    .list-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0f172a;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: bold;
+      flex-shrink: 0;
+    }
+    .list-icon.pdf { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+    .list-text { flex: 1; min-width: 0; }
+    .list-title {
+      font-weight: 600; font-size: 15px;
+      overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .list-sub {
+      font-size: 12px; color: var(--text-muted); margin-top: 3px;
+    }
+    .list-chevron { color: var(--text-muted); font-size: 18px; flex-shrink: 0; }
+
+    /* ===== EMPTY / LOADING ===== */
+    .empty-state {
+      text-align: center; padding: 60px 20px; color: var(--text-muted);
+    }
+    .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+    .skeleton {
+      height: 76px; border-radius: var(--radius);
+      background: linear-gradient(90deg, var(--bg-elev) 25%, var(--bg-elev-2) 50%, var(--bg-elev) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      margin: 8px 0;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ===== INSTALL BUTTON ===== */
+    #install-btn {
+      display: none; width: 100%; padding: 14px; margin-top: 16px;
+      background: var(--accent); color: #0f172a; border: none;
+      border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+    #install-btn:active { transform: scale(0.97); }
+
+    /* ===== PDF VIEWER ===== */
+    #pdf-viewer {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #111827; display: none; flex-direction: column;
+    }
+    #pdf-viewer.active { display: flex; }
+    #pdf-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: #1e293b;
+      border-bottom: 1px solid #334155; flex-shrink: 0;
+    }
+    #pdf-topbar .back-btn {
+      background: #334155; color: #f1f5f9; border: none;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      font-size: 14px; font-weight: bold;
+    }
+    #pdf-title {
+      font-size: 14px; font-weight: 600; color: #38bdf8;
+      flex: 1; margin: 0 10px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    #pdf-page-indicator {
+      font-size: 12px; color: #94a3b8; font-weight: 600;
+      background: #0f172a; padding: 4px 10px; border-radius: 20px;
+    }
+    #pdf-pages {
+      flex: 1; overflow-y: auto; overflow-x: auto;
+      background: #111827; padding: 10px 0;
+      -webkit-overflow-scrolling: touch;
+      text-align: center;
+    }
+    #pdf-pages canvas {
+      display: block; margin: 0 auto 12px;
+      background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      max-width: 100%;
+    }
+    #pdf-loader {
+      position: fixed; inset: 0; z-index: 10000;
+      background: rgba(15,23,42,0.95); color: #38bdf8;
+      display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px;
+      font-size: 16px; font-weight: bold;
+    }
+    #pdf-loader.active { display: flex; }
+    .spinner {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 4px solid #334155; border-top-color: #38bdf8;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== FAB (scroll to top) ===== */
+    #fab-top {
+      position: fixed; bottom: 20px; right: 20px;
+      width: 48px; height: 48px; border-radius: 50%;
+      background: var(--accent); color: #0f172a;
+      border: none; font-size: 20px; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      z-index: 100;
+    }
+    #fab-top.show { display: flex; }
+  </style>
 </head>
-<body>
+<body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
 
-<div class="app-container">
+<div class="app-shell">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="alpha-logo">α</div>
+    <div class="topbar-title" id="topbar-title">Alpha Notes</div>
+    <button class="topbar-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+  </div>
 
-    <div id="splash-screen">
-        <i class="fa-solid fa-graduation-cap fa-4x" style="color:var(--primary); margin-bottom:20px; animation: pop 1s infinite alternate;"></i>
-        <h2 style="color:var(--primary);">EduApp Pro</h2>
-        <p style="color:#888; margin-top:10px; font-size:14px;">Loading securely...</p>
-    </div>
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb" id="breadcrumb">
+    <span class="current">Subjects</span>
+  </div>
 
-    <div id="sys-alert">
-        <div class="alert-box">
-            <h3 id="alert-title" style="color:var(--primary); margin-bottom:10px;">Notice</h3>
-            <p id="alert-msg" style="color:var(--text-color); margin-bottom:20px; font-size:15px; word-wrap: break-word;"></p>
-            <button class="btn" onclick="document.getElementById('sys-alert').style.display='none'">OK</button>
-        </div>
-    </div>
+  <!-- SEARCH -->
+  <div class="search-bar" id="search-bar">
+    <input type="text" id="search-input" placeholder="🔍 Search subjects..." />
+  </div>
 
-    <div id="notif-modal">
-        <header>
-            <i class="fa-solid fa-arrow-left" onclick="document.getElementById('notif-modal').style.display='none'"></i> 
-            <h3>Notifications</h3> <div style="width:20px;"></div>
-        </header>
-        <div style="flex:1; overflow-y:auto; padding:15px;" id="notif-list-ui"></div>
-    </div>
-
-    <div id="settings-modal">
-        <header>
-            <i class="fa-solid fa-arrow-left" onclick="document.getElementById('settings-modal').style.display='none'"></i> 
-            <h3>Settings</h3> <div style="width:20px;"></div>
-        </header>
-        <div style="flex:1; overflow-y:auto; padding:20px;">
-            <h4 style="margin-bottom:10px; color:var(--text-color);">1. App Theme Color</h4>
-            <div style="display:flex; gap:15px; margin-bottom:30px;">
-                <div style="width:40px; height:40px; border-radius:50%; background:#4e54c8; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);" onclick="changeTheme('#4e54c8')"></div>
-                <div style="width:40px; height:40px; border-radius:50%; background:#e74c3c; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);" onclick="changeTheme('#e74c3c')"></div>
-                <div style="width:40px; height:40px; border-radius:50%; background:#2ecc71; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);" onclick="changeTheme('#2ecc71')"></div>
-                <div style="width:40px; height:40px; border-radius:50%; background:#f39c12; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);" onclick="changeTheme('#f39c12')"></div>
-            </div>
-            <h4 style="margin-bottom:10px; color:var(--text-color);">2. Change Password</h4>
-            <input type="password" id="new-password" placeholder="Enter New Password (Min 6 chars)">
-            <button class="btn" onclick="updateUserPassword()">Update Password</button>
-            <h4 style="margin-top:30px; margin-bottom:10px; color:var(--text-color);">3. System Control</h4>
-            <button class="btn-outline" onclick="clearAppCache()">Clear Cache & Reload App</button>
-        </div>
-    </div>
-
-    <div id="auth-screen">
-        <div class="auth-step active" id="step-login">
-            <center><i class="fa-solid fa-shield-halved fa-4x" style="color:var(--primary); margin-bottom:15px;"></i></center>
-            <h2>EduApp Secure</h2>
-            <p style="color:#888; margin-bottom:20px;">Safe & Encrypted Login</p>
-            <input type="email" id="log-email" placeholder="Email Address">
-            <input type="password" id="log-pass" placeholder="Password">
-            <button class="btn" onclick="loginUser()">Login Securely</button>
-            <button class="btn-outline" onclick="showAuth('step-signup')">Create New Account</button>
-        </div>
-
-        <div class="auth-step" id="step-signup">
-            <h2>Sign Up</h2>
-            <p style="color:#888; margin-bottom:20px;">Join the secure platform.</p>
-            <input type="email" id="reg-email" placeholder="Valid Email">
-            <input type="password" id="reg-pass" placeholder="Password (Min 6 chars)">
-            <button class="btn" onclick="registerUser()">Register</button>
-            <p style="margin-top:20px; text-align:center; color:var(--primary); font-weight:bold; cursor:pointer;" onclick="showAuth('step-login')">Back to Login</p>
-        </div>
-
-        <div class="auth-step" id="step-setup">
-            <h2>Profile Setup</h2>
-            <input type="text" id="set-name" placeholder="Full Name">
-            <input type="text" id="set-user" placeholder="Unique Username (e.g. rahul99)">
-            <select id="set-class"><option value="">Select Class</option><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
-            <select id="set-stream"><option value="">Select Stream</option><option>Science (PCM)</option><option>Science (PCB)</option><option>Commerce</option><option>Arts</option></select>
-            <select id="set-medium"><option value="">Medium</option><option>English</option><option>Hindi</option></select>
-            <button class="btn" onclick="saveProfile()">Finish & Start</button>
-        </div>
-    </div>
-
-    <div id="edit-profile-modal">
-        <header><i class="fa-solid fa-arrow-left" onclick="closeEditProfile()"></i> <h3>Edit Profile</h3> <div style="width:20px;"></div></header>
-        <div style="padding: 20px; background: var(--bg-color); flex:1;">
-            <div class="card">
-                <input type="text" id="ed-name" placeholder="Full Name">
-                <input type="text" id="ed-user" placeholder="Username" readonly style="opacity:0.6; cursor:not-allowed;" title="Username cannot be changed">
-                <select id="ed-class"><option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option></select>
-                <select id="ed-stream"><option>Science (PCM)</option><option>Science (PCB)</option><option>Commerce</option><option>Arts</option></select>
-                <select id="ed-medium"><option>English</option><option>Hindi</option></select>
-                <button class="btn" onclick="updateProfile()">Save Changes</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="admin-app">
-        <header><h3 style="color:var(--primary);">Admin Dashboard</h3><i class="fa-solid fa-power-off" style="color:var(--danger);" onclick="logout()"></i></header>
-        <div class="admin-tabs">
-            <button class="active" onclick="switchAdminTab('ad-notif', this)">Notify</button>
-            <button onclick="switchAdminTab('ad-banners', this)">Banners</button>
-            <button onclick="switchAdminTab('ad-batches', this)">Batches</button>
-            <button onclick="switchAdminTab('ad-toppers', this)">Toppers</button>
-            <button onclick="switchAdminTab('ad-notes', this)">Notes</button>
-            <button onclick="switchAdminTab('ad-users', this)">Users</button>
-        </div>
-        
-        <div class="page-content active" id="ad-notif">
-            <div class="card">
-                <h4>Send Global Notification</h4>
-                <input type="text" id="notif-title" placeholder="Notification Title">
-                <textarea id="notif-msg" placeholder="Message details..." style="height:80px;"></textarea>
-                <button class="btn" onclick="sendAdminNotification()">Send Notification</button>
-            </div>
-            <div id="list-notifs"></div>
-        </div>
-
-        <div class="page-content" id="ad-banners">
-            <div class="card">
-                <h4>Add Banner</h4>
-                <input type="text" id="ban-title" placeholder="Banner Title">
-                <input type="text" id="ban-sub" placeholder="Subtitle">
-                <div class="file-upload-box">📁 Select Image File <input type="file" id="ban-file" accept="image/*"></div>
-                <center style="margin:5px 0; font-weight:bold;">OR</center>
-                <input type="text" id="ban-link" placeholder="Paste Direct Image Link">
-                <button class="btn" onclick="adminUpload('banners')">Upload Banner</button>
-            </div>
-            <div id="list-banners"></div>
-        </div>
-
-        <div class="page-content" id="ad-batches">
-            <div class="card">
-                <h4>Add Timetable/Batch</h4>
-                <input type="text" id="bat-time" placeholder="Time (e.g. 10:00 AM)">
-                <input type="text" id="bat-sub" placeholder="Subject / Batch Name">
-                <input type="text" id="bat-link" placeholder="Live Class Link (Zoom/Youtube)">
-                <button class="btn" onclick="adminUpload('batches')">Add Batch</button>
-            </div>
-            <div id="list-batches"></div>
-        </div>
-
-        <div class="page-content" id="ad-toppers">
-            <div class="card">
-                <h4>Add Topper</h4>
-                <input type="text" id="top-name" placeholder="Student Name">
-                <input type="text" id="top-score" placeholder="Score (e.g. 98.5%)">
-                <div class="file-upload-box">📁 Student Photo <input type="file" id="top-file" accept="image/*"></div>
-                <center style="margin:5px 0; font-weight:bold;">OR</center>
-                <input type="text" id="top-link" placeholder="Paste Image Link">
-                <button class="btn" onclick="adminUpload('toppers')">Upload Topper</button>
-            </div>
-            <div id="list-toppers"></div>
-        </div>
-
-        <div class="page-content" id="ad-notes">
-            <div class="card">
-                <h4>Upload PDF Note</h4>
-                <input type="text" id="not-title" placeholder="Note Title">
-                <select id="not-sub"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>English</option></select>
-                <div class="file-upload-box">📁 Select PDF File <input type="file" id="not-file" accept=".pdf,.doc,.docx"></div>
-                <center style="margin:5px 0; font-weight:bold;">OR</center>
-                <input type="text" id="not-link" placeholder="Paste PDF/Drive Link">
-                <button class="btn" onclick="adminUpload('notes')">Upload Note</button>
-            </div>
-            <div id="list-notes"></div>
-        </div>
-
-        <div class="page-content" id="ad-users">
-            <h4>All Students</h4>
-            <input type="text" id="ad-search-user" placeholder="Search by username..." oninput="loadAdminUsers()">
-            <div id="list-users" style="margin-top:15px; display:flex; flex-direction:column; gap:10px;"></div>
-        </div>
-    </div>
-
-
-    <div id="main-app">
-        <header>
-            <i class="fa-solid fa-bars-staggered" onclick="openSidebar()"></i>
-            <h3 id="head-title">EduApp Pro</h3>
-            <div>
-                <i class="fa-regular fa-bell" id="bell-icon" onclick="openNotifModal()">
-                    <div class="bell-dot" id="bell-dot"></div>
-                </i>
-            </div>
-        </header>
-
-        <div id="sidebar">
-            <i class="fa-solid fa-xmark" style="position:absolute; right:20px; top:20px; font-size:24px; cursor:pointer;" onclick="closeSidebar()"></i>
-            <div class="avatar-circle" id="side-av" style="margin-bottom:15px; width:75px; height:75px; font-size:32px;">U</div>
-            <h3 style="margin-bottom:20px; color:var(--primary);" id="side-name">User</h3>
-            
-            <div class="menu-item" onclick="openEditProfile()"><i class="fa-solid fa-user-pen"></i> Edit Profile</div>
-            <div class="menu-item" onclick="alertMsg('Downloads','Check your phone files for downloaded PDFs.')"><i class="fa-solid fa-download"></i> My Downloads</div>
-            <div class="menu-item" onclick="alertMsg('Share','App Link copied to clipboard!')"><i class="fa-solid fa-share-nodes"></i> Share App</div>
-            <div class="menu-item" onclick="document.body.classList.toggle('dark-mode')"><i class="fa-solid fa-moon"></i> Day & Night Mode</div>
-            <div class="menu-item" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> Settings</div>
-            <div class="menu-item" style="color:var(--danger); margin-top:20px;" onclick="logout()"><i class="fa-solid fa-power-off"></i> Logout</div>
-        </div>
-
-        <div class="page-content active" id="page-home">
-            <div class="slider-container" id="ui-banners">
-                <div class="slide active" style="background:var(--primary);"><h2 style="z-index:10;">Welcome to EduApp</h2></div>
-            </div>
-            
-            <h4 style="margin-bottom: 12px; color: var(--text-color);">Wall of Fame</h4>
-            <div class="horizontal-scroll" id="ui-toppers"></div>
-            
-            <h4 style="margin: 20px 0 10px; color: var(--text-color);">Next Live Class</h4>
-            <div id="ui-next-batch"></div>
-        </div>
-
-        <div class="page-content" id="page-batch">
-            <h3>Batch Timetable</h3>
-            <div class="card">
-                <h4 style="color:var(--primary); margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">Schedule</h4>
-                <div style="display:flex; flex-direction:column; gap:8px;" id="ui-batches"></div>
-            </div>
-        </div>
-
-        <div class="page-content" id="page-notes">
-            <h3>Library</h3>
-            <div id="ui-notes" style="display:flex; flex-direction:column; gap:12px;"></div>
-        </div>
-
-        <div class="page-content" id="page-community">
-            <div style="display:flex; gap:10px; margin-bottom:15px;">
-                <input type="text" id="search-peer" placeholder="Search Exact Username..." style="margin:0;">
-                <button class="btn" style="margin:0; width:auto; padding:0 20px;" onclick="sendFriendReq()">Add</button>
-            </div>
-            
-            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">Pending Requests</h4>
-            <div id="ui-requests" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;"></div>
-
-            <h4 style="margin-bottom:10px; font-size:13px; color:var(--primary);">My Chats</h4>
-            <div id="ui-peers" style="display:flex; flex-direction:column; gap:10px;"></div>
-        </div>
-
-        <div class="page-content" id="page-profile">
-            <div align="center" style="margin-top:20px;">
-                <div class="avatar-circle" id="prof-av" style="width:100px; height:100px; font-size:45px; margin: 0 auto 15px;">U</div>
-                <h2 id="prof-name">Name</h2>
-                <p style="color:var(--primary); font-weight:bold; font-size:18px;" id="prof-user">@user</p>
-            </div>
-            <div class="card" style="margin-top:30px;">
-                <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><span>Class</span><b id="prof-class">-</b></div>
-                <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><span>Stream</span><b id="prof-stream">-</b></div>
-                <div style="display:flex; justify-content:space-between; padding:12px 0;"><span>Medium</span><b id="prof-medium">-</b></div>
-            </div>
-        </div>
-
-        <div class="bottom-nav">
-            <div class="nav-item active" onclick="navTo('home', this)"><i class="fa-solid fa-house"></i>Home</div>
-            <div class="nav-item" onclick="navTo('batch', this)"><i class="fa-solid fa-users-viewfinder"></i>Batch</div>
-            <div class="nav-item" onclick="navTo('notes', this)"><i class="fa-solid fa-file-invoice"></i>Notes</div>
-            <div class="nav-item" onclick="navTo('community', this)"><i class="fa-solid fa-comments"></i>Chat</div>
-            <div class="nav-item" onclick="navTo('profile', this)"><i class="fa-solid fa-user"></i>Profile</div>
-        </div>
-
-        <div id="private-chat-window">
-            <header>
-                <i class="fa-solid fa-arrow-left" onclick="closeChat(true)"></i>
-                <h3 id="chat-peer-name" style="flex:1; margin-left:15px;">Peer</h3>
-            </header>
-            <div class="msg-flow" id="chat-msgs"></div>
-            <div class="chat-input-bar">
-                <label style="cursor:pointer; color:var(--primary); font-size:24px; padding:0 5px;"><input type="file" id="chat-file" style="display:none;" onchange="sendChatFile()"><i class="fa-solid fa-paperclip"></i></label>
-                <input type="text" id="chat-input" placeholder="Type message..." style="margin:0; padding:14px; border-radius:20px; flex:1;">
-                <button class="btn" style="margin:0; width:48px; height:48px; border-radius:50%; padding:0; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:18px;" onclick="sendChatMsg()"><i class="fa-solid fa-paper-plane"></i></button>
-            </div>
-        </div>
-    </div>
+  <!-- CONTENT -->
+  <div class="content" id="content"></div>
 </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getDatabase, ref, set, get, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<!-- PDF VIEWER -->
+<div id="pdf-viewer">
+  <div id="pdf-topbar">
+    <button class="back-btn" onclick="closePDF()">← Back</button>
+    <span id="pdf-title"></span>
+    <span id="pdf-page-indicator">1 / 1</span>
+  </div>
+  <div id="pdf-pages"></div>
+</div>
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCJTq-oUkgUC3OEMjQ61E011KO8M9psxAA",
-    authDomain: "image-converter-pro-fwcnf.firebaseapp.com",
-    databaseURL: "https://image-converter-pro-fwcnf-default-rtdb.firebaseio.com",
-    projectId: "image-converter-pro-fwcnf",
-    storageBucket: "image-converter-pro-fwcnf.firebasestorage.app",
-    messagingSenderId: "913939299859",
-    appId: "1:913939299859:web:083458d77f20c2d5f289e6"
-  };
+<!-- PDF LOADER -->
+<div id="pdf-loader">
+  <div class="spinner"></div>
+  <div>Loading PDF...</div>
+</div>
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getDatabase(app);
+<!-- SCROLL TO TOP -->
+<button id="fab-top" onclick="scrollToTop()">↑</button>
 
-  const CLOUD_NAME = 'dl4pbclvi'; 
-  const UPLOAD_PRESET = 'princexit_upload';
-
-  let uData = null; 
-  let activeRoom = null;
-  let allNotifs = [];
-
-  // Theme Loader
-  let savedTheme = localStorage.getItem('appThemeColor');
-  if(savedTheme) { document.documentElement.style.setProperty('--primary', savedTheme); }
-
-  window.alertMsg = (title, msg) => { 
-      document.getElementById('alert-title').innerText = title; 
-      document.getElementById('alert-msg').innerText = msg; 
-      document.getElementById('sys-alert').style.display = 'flex'; 
-  };
-  
-  const errHndl = (e) => {
-      console.error(e);
-      let errMsg = e.message || "Action failed.";
-      if(e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
-          errMsg = "Email ya Password galat hai. Kripya naya account banayein ya sahi details dalein.";
-      } else if (errMsg.includes("PERMISSION_DENIED")) {
-          errMsg = "Permission Denied: Firebase Database Rules setup karna baki hai.";
-      }
-      alertMsg("Error", errMsg);
-  };
-  
-  window.showAuth = (id) => { document.querySelectorAll('.auth-step').forEach(e=>e.classList.remove('active')); document.getElementById(id).classList.add('active'); };
-
-  async function uploadToCloudinary(file) {
-      const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`;
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('upload_preset', UPLOAD_PRESET);
-      const response = await fetch(url, { method: 'POST', body: fd });
-      if (!response.ok) throw new Error('Cloudinary upload failed!');
-      return (await response.json()).secure_url;
-  }
-
-  // --- ANTI-HACK SECURE LOGIN ---
-  let isAppInitialized = false;
-  onAuthStateChanged(auth, async (user) => {
-      if(!isAppInitialized) {
-          isAppInitialized = true;
-          if (user) {
-              if(user.email === 'princekvishwakarma@yahoo.com') {
-                  launchAdmin();
-              } else {
-                  const snap = await get(ref(db, 'users/' + user.uid));
-                  if(snap.exists()) { initUser(snap.val()); } 
-                  else { document.getElementById('auth-screen').style.display = 'flex'; showAuth('step-setup'); }
-              }
-          } else {
-              document.getElementById('auth-screen').style.display = 'flex';
-          }
-          document.getElementById('splash-screen').style.display = 'none';
-      }
-  });
-
-  window.loginUser = async () => {
-      const e = document.getElementById('log-email').value.trim(), p = document.getElementById('log-pass').value;
-      if(!e||!p) return alertMsg("Error", "Enter email and password.");
-      
-      try {
-          const res = await signInWithEmailAndPassword(auth, e, p);
-          if(res.user.email === 'princekvishwakarma@yahoo.com') return launchAdmin();
-          
-          const snap = await get(ref(db, 'users/' + res.user.uid));
-          if(snap.exists()) initUser(snap.val()); else showAuth('step-setup');
-      } catch(er) { errHndl(er); }
-  };
-
-  window.registerUser = async () => {
-      const e = document.getElementById('reg-email').value.trim(), p = document.getElementById('reg-pass').value;
-      if(p.length < 6) return alertMsg("Error", "Password must be 6+ chars.");
-      try { await createUserWithEmailAndPassword(auth, e, p); showAuth('step-setup'); } catch(er) { errHndl(er); }
-  };
-
-  window.saveProfile = async () => {
-      const n = document.getElementById('set-name').value, u = document.getElementById('set-user').value.toLowerCase().trim(), c = document.getElementById('set-class').value, s = document.getElementById('set-stream').value, m = document.getElementById('set-medium').value;
-      if(!n||!u||!c||!s||!m) return alertMsg("Error", "Fill all details.");
-      
-      const snap = await get(ref(db, 'usernames/'+u));
-      if(snap.exists()) return alertMsg("Error", "Username already taken!");
-
-      const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid: auth.currentUser.uid };
-      try {
-          await set(ref(db, 'users/' + auth.currentUser.uid), obj);
-          await set(ref(db, 'usernames/' + u), auth.currentUser.uid);
-          if(auth.currentUser.email === 'princekvishwakarma@yahoo.com') launchAdmin(); else initUser(obj);
-      } catch(er) { errHndl(er); }
-  };
-
-  // --- PROFILE MODAL & SETTINGS ---
-  window.openSidebar = () => { document.getElementById('sidebar').classList.add('active'); history.pushState({page: 'sidebar'}, ""); };
-  window.closeSidebar = () => { document.getElementById('sidebar').classList.remove('active'); };
-  
-  window.openEditProfile = () => {
-      if(!uData) return;
-      document.getElementById('ed-name').value = uData.name; document.getElementById('ed-user').value = uData.username;
-      document.getElementById('ed-class').value = uData.class; document.getElementById('ed-stream').value = uData.stream;
-      document.getElementById('ed-medium').value = uData.medium;
-      document.getElementById('edit-profile-modal').style.display = 'flex';
-      closeSidebar(); history.pushState({page: 'edit'}, "");
-  };
-  window.closeEditProfile = () => { document.getElementById('edit-profile-modal').style.display = 'none'; };
-
-  window.updateProfile = async () => {
-      uData.name = document.getElementById('ed-name').value; uData.class = document.getElementById('ed-class').value;
-      uData.stream = document.getElementById('ed-stream').value; uData.medium = document.getElementById('ed-medium').value;
-      try { await set(ref(db, 'users/' + auth.currentUser.uid), uData); closeEditProfile(); populateProfileUI(); alertMsg("Success", "Profile Updated Successfully!"); } catch (e) { errHndl(e); }
-  };
-
-  window.openSettingsModal = () => { document.getElementById('settings-modal').style.display = 'flex'; closeSidebar(); history.pushState({page: 'settings'}, ""); }
-  window.changeTheme = (colorHex) => { document.documentElement.style.setProperty('--primary', colorHex); localStorage.setItem('appThemeColor', colorHex); alertMsg("Theme Updated", "App color changed successfully."); }
-  window.updateUserPassword = async () => {
-      const newPwd = document.getElementById('new-password').value;
-      if(newPwd.length < 6) return alertMsg("Error", "Password must be at least 6 characters.");
-      try { await updatePassword(auth.currentUser, newPwd); alertMsg("Success", "Password updated successfully!"); document.getElementById('new-password').value = ''; } 
-      catch (e) { if(e.code === 'auth/requires-recent-login') alertMsg("Error", "Please logout and login again to change password."); else errHndl(e); }
-  }
-  window.clearAppCache = () => { localStorage.clear(); alertMsg("Cache Cleared", "Restarting app..."); setTimeout(() => location.reload(), 1500); }
-
-  // --- ADMIN PANEL ---
-  function launchAdmin() {
-      document.getElementById('auth-screen').style.display = 'none';
-      document.getElementById('admin-app').style.display = 'flex';
-      loadAdminData();
-  }
-  
-  window.sendAdminNotification = async () => {
-      const t = document.getElementById('notif-title').value, m = document.getElementById('notif-msg').value;
-      if(!t || !m) return alertMsg("Error", "Fill Title and Message.");
-      try {
-          await push(ref(db, 'notifications'), { title: t, msg: m, ts: Date.now() });
-          alertMsg("Sent", "Global notification saved to list!");
-          document.getElementById('notif-title').value = ''; document.getElementById('notif-msg').value = '';
-      } catch(e) { errHndl(e); }
-  }
-
-  window.adminUpload = async (type) => {
-      let fileEl, linkEl, obj = { ts: Date.now() };
-      if(type === 'banners') {
-          obj.title = document.getElementById('ban-title').value; obj.sub = document.getElementById('ban-sub').value;
-          fileEl = document.getElementById('ban-file'); linkEl = document.getElementById('ban-link');
-      } else if(type === 'batches') {
-          obj.time = document.getElementById('bat-time').value; obj.sub = document.getElementById('bat-sub').value;
-          obj.link = document.getElementById('bat-link').value;
-          if(!obj.time||!obj.sub) return alertMsg("Error","Fill required fields.");
-          try { await push(ref(db, 'batches'), obj); alertMsg("Success","Batch Added!"); } catch(e){ errHndl(e); }
-          return;
-      } else if(type === 'toppers') {
-          obj.name = document.getElementById('top-name').value; obj.score = document.getElementById('top-score').value;
-          fileEl = document.getElementById('top-file'); linkEl = document.getElementById('top-link');
-      } else if(type === 'notes') {
-          obj.title = document.getElementById('not-title').value; obj.sub = document.getElementById('not-sub').value;
-          fileEl = document.getElementById('not-file'); linkEl = document.getElementById('not-link');
-      }
-
-      alertMsg("Processing", "Please wait while uploading...");
-      try {
-          if (fileEl && fileEl.files.length > 0) { obj.url = await uploadToCloudinary(fileEl.files[0]); } 
-          else if (linkEl && linkEl.value.trim() !== '') { obj.url = linkEl.value.trim(); } 
-          else { return alertMsg("Error", "Provide a File OR a Link."); }
-          await push(ref(db, type), obj);
-          alertMsg("Success", "Uploaded & Saved Successfully!");
-          if(fileEl) fileEl.value = ''; if(linkEl) linkEl.value = '';
-      } catch(e) { errHndl(e); }
-  };
-
-  function loadAdminData() {
-      const types = ['banners','batches','toppers','notes','notifications'];
-      types.forEach(t => {
-          onValue(ref(db, t), snap => {
-              const list = document.getElementById(t === 'notifications' ? 'list-notifs' : 'list-'+t); 
-              if(!list) return; list.innerHTML = '';
-              snap.forEach(c => {
-                  let d = c.val(); let txt = d.title || d.name || d.sub;
-                  list.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px;"><b>${txt}</b> <button class="btn-danger" onclick="delNode('${t}/${c.key}')">Del</button></div>`;
-              });
-          });
-      });
-      window.loadAdminUsers = () => {
-          const q = document.getElementById('ad-search-user').value.toLowerCase();
-          onValue(ref(db, 'users'), snap => {
-              const list = document.getElementById('list-users'); list.innerHTML = '';
-              snap.forEach(c => {
-                  let u = c.val();
-                  if(u && u.username && u.username.toLowerCase().includes(q)) {
-                      list.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px;"><div><b>${u.name}</b><br><small>@${u.username}</small></div> <button class="btn-danger" onclick="delNode('users/${c.key}'); delNode('usernames/${u.username}')">Block</button></div>`;
-                  }
-              });
-          });
-      };
-      loadAdminUsers();
-  }
-  window.delNode = (path) => { remove(ref(db, path)); alertMsg("Deleted", "Item removed successfully."); };
-
-  // --- USER APP ---
-  function initUser(data) {
-      uData = data; populateProfileUI();
-      document.getElementById('auth-screen').style.display = 'none';
-      document.getElementById('main-app').style.display = 'flex';
-      fetchUIData(); initCommunity(); initNotificationSystem();
-  }
-  
-  function initNotificationSystem() {
-      onValue(ref(db, 'notifications'), snap => {
-          allNotifs = [];
-          snap.forEach(c => allNotifs.push(c.val()));
-          allNotifs.reverse(); 
-          let lastSeen = localStorage.getItem('lastSeenNotif') || 0;
-          let hasNew = allNotifs.length > 0 && allNotifs[0].ts > lastSeen;
-          document.getElementById('bell-dot').style.display = hasNew ? 'block' : 'none';
-      });
-  }
-
-  window.openNotifModal = () => {
-      const listUI = document.getElementById('notif-list-ui');
-      listUI.innerHTML = '';
-      if(allNotifs.length === 0) {
-          listUI.innerHTML = '<p style="color:#888; text-align:center;">No notifications yet.</p>';
-      } else {
-          allNotifs.forEach(n => {
-              let d = new Date(n.ts).toLocaleDateString() + ' ' + new Date(n.ts).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-              listUI.innerHTML += `<div style="border-bottom:1px solid var(--border); padding:12px 0;">
-                  <b style="color:var(--text-color); font-size:15px;">${n.title}</b>
-                  <p style="font-size:13px; color:#888; margin:5px 0;">${n.msg}</p>
-                  <small style="font-size:11px; color:var(--primary);">${d}</small>
-              </div>`;
-          });
-      }
-      document.getElementById('notif-modal').style.display = 'flex';
-      history.pushState({page: 'notif'}, "");
-      document.getElementById('bell-dot').style.display = 'none'; 
-      if(allNotifs.length > 0) localStorage.setItem('lastSeenNotif', allNotifs[0].ts);
-  };
-
-  function populateProfileUI() {
-      if(!uData) return;
-      document.getElementById('side-name').innerText = uData.name; document.getElementById('side-av').innerText = uData.name[0].toUpperCase();
-      document.getElementById('prof-name').innerText = uData.name; document.getElementById('prof-user').innerText = "@" + uData.username;
-      document.getElementById('prof-av').innerText = uData.name[0].toUpperCase();
-      document.getElementById('prof-class').innerText = uData.class; document.getElementById('prof-stream').innerText = uData.stream; document.getElementById('prof-medium').innerText = uData.medium;
-  }
-
-  function fetchUIData() {
-      onValue(ref(db, 'banners'), snap => {
-          const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
-          snap.forEach(c => { let b = c.val(); sl.innerHTML += `<div class="slide" style="background-image:url('${b.url}')"><h2 style="z-index:10;">${b.title}</h2><p style="z-index:10;">${b.sub}</p></div>`; });
-          if(sl.innerHTML!==''){ sl.firstChild.classList.add('active'); setInterval(()=>{ let act = sl.querySelector('.active'); if(act && act.nextSibling){ act.classList.remove('active'); act.nextSibling.classList.add('active'); } else if(act) { act.classList.remove('active'); sl.firstChild.classList.add('active'); } }, 3500); }
-      });
-      onValue(ref(db, 'toppers'), snap => {
-          const d = document.getElementById('ui-toppers'); d.innerHTML = '';
-          snap.forEach(c => { 
-              let t = c.val(); 
-              d.innerHTML += `<div class="topper-box"><img src="${t.url}"><b>${t.name}</b><small>${t.score}</small></div>`; 
-          });
-      });
-      onValue(ref(db, 'batches'), snap => {
-          const d = document.getElementById('ui-batches'); d.innerHTML = ''; let first = null;
-          snap.forEach(c => { 
-              let b = c.val(); if(!first) first = b;
-              let clickAction = (b.link && b.link.startsWith('http')) ? `window.open('${b.link}', '_blank')` : `alertMsg('Notice', 'No live link added yet.')`;
-              d.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="${clickAction}"><span style="color:#888;">${b.time}</span><span style="color:var(--primary); font-weight:bold;">${b.sub}</span></div>`; 
-          });
-          if(first) {
-              let clickAction = (first.link && first.link.startsWith('http')) ? `window.open('${first.link}', '_blank')` : `alertMsg('Notice', 'No live link added yet.')`;
-              document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${first.sub}</b><p style="color:#888; font-size:12px; margin-top:5px;">${first.time}</p><button class="btn" style="padding:10px;" onclick="${clickAction}">Join Class</button></div>`;
-          }
-      });
-      onValue(ref(db, 'notes'), snap => {
-          const d = document.getElementById('ui-notes'); d.innerHTML = '';
-          snap.forEach(c => { 
-              let n = c.val(); 
-              let clickAction = (n.url && n.url.startsWith('http')) ? `window.open('${n.url}', '_blank')` : `alertMsg('Notice', 'No PDF attached.')`;
-              d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="${clickAction}"><div><small style="color:var(--primary); display:block; font-weight:bold;">${n.sub}</small><b>${n.title}</b></div><i class="fa-solid fa-download" style="color:var(--primary); font-size:24px;"></i></div>`; 
-          });
-      });
-  }
-
-  // --- 1-ON-1 COMMUNITY LOGIC ---
-  window.sendFriendReq = async () => {
-      const q = document.getElementById('search-peer').value.toLowerCase().trim();
-      if(!q || q === uData.username) return alertMsg("Error", "Invalid username.");
-      
-      try {
-          const snap = await get(ref(db, 'usernames/'+q));
-          if(!snap.exists()) {
-              const usersSnap = await get(ref(db, 'users'));
-              let found = false;
-              usersSnap.forEach(u => { if(u.val().username && u.val().username.toLowerCase() === q) found = true; });
-              if(!found) return alertMsg("Not Found", "No student found with username @" + q);
-          }
-          await set(ref(db, `requests/${q}/${uData.username}`), { status: 'pending', ts: Date.now() });
-          alertMsg("Sent", "Friend Request sent to @" + q); 
-          document.getElementById('search-peer').value = '';
-      } catch (e) { errHndl(e); }
-  };
-
-  function initCommunity() {
-      onValue(ref(db, `requests/${uData.username}`), snap => {
-          const reqDiv = document.getElementById('ui-requests'); reqDiv.innerHTML = '';
-          let count = 0;
-          snap.forEach(c => {
-              if(c.val().status === 'pending') {
-                  count++;
-                  reqDiv.innerHTML += `<div class="req-row"><div class="avatar-circle">${c.key[0].toUpperCase()}</div><div style="flex:1;"><b>@${c.key}</b></div> <button class="btn" style="width:auto; padding:8px 15px; margin:0;" onclick="acceptReq('${c.key}')">Accept</button></div>`;
-              }
-          });
-          if(count===0) reqDiv.innerHTML = '<p style="color:#888; font-size:13px;">No pending requests.</p>';
-      });
-      onValue(ref(db, `peers/${uData.username}`), snap => {
-          const pDiv = document.getElementById('ui-peers'); pDiv.innerHTML = '';
-          let count = 0;
-          snap.forEach(c => {
-              count++;
-              let p = c.val();
-              pDiv.innerHTML += `<div class="chat-row" onclick="openChat('${p.room}', '${c.key}')"><div class="avatar-circle">${c.key[0].toUpperCase()}</div><div style="flex:1;"><b>@${c.key}</b></div></div>`;
-          });
-          if(count===0) pDiv.innerHTML = '<p style="color:#888; font-size:13px;">No active chats.</p>';
-      });
-  }
-
-  window.acceptReq = async (peerUsername) => {
-      const room = [uData.username, peerUsername].sort().join('_');
-      try {
-          await set(ref(db, `peers/${uData.username}/${peerUsername}`), { room: room });
-          await set(ref(db, `peers/${peerUsername}/${uData.username}`), { room: room });
-          await remove(ref(db, `requests/${uData.username}/${peerUsername}`));
-      } catch(e) { errHndl(e); }
-  };
-
-  window.openChat = (roomId, peerName) => {
-      activeRoom = roomId; document.getElementById('chat-peer-name').innerText = "@" + peerName;
-      document.getElementById('private-chat-window').classList.add('open');
-      history.pushState({page: 'chat'}, "");
-      const flow = document.getElementById('chat-msgs'); flow.innerHTML = '';
-      
-      onValue(ref(db, `messages/${roomId}`), snap => {
-          if(activeRoom !== roomId) return;
-          flow.innerHTML = '';
-          snap.forEach(c => {
-              let m = c.val();
-              let isMe = m.from === uData.username;
-              let content = '';
-              if(m.type === 'file') {
-                  if(m.data.includes('.jpg') || m.data.includes('.png') || m.data.includes('image/upload')) {
-                      content = `<img src="${m.data}" onclick="window.open('${m.data}')">`;
-                  } else {
-                      content = `<a href="${m.data}" target="_blank" style="color:inherit; font-weight:bold; text-decoration:underline;">📎 Download Attachment</a>`;
-                  }
-              } else { content = m.data; }
-              
-              flow.innerHTML += `<div class="msg-wrap ${isMe?'sent-wrap':'recv-wrap'}"><div class="bubble">${content}</div></div>`;
-          });
-          flow.scrollTop = flow.scrollHeight;
-      });
-  };
-  
-  window.closeChat = (triggerBack = false) => { 
-      document.getElementById('private-chat-window').classList.remove('open'); 
-      activeRoom = null; 
-      if(triggerBack) window.history.back(); 
-  };
-
-  window.sendChatMsg = () => {
-      const i = document.getElementById('chat-input');
-      if(i.value.trim() !== '' && activeRoom) {
-          push(ref(db, `messages/${activeRoom}`), { from: uData.username, data: i.value, type: 'text', ts: Date.now() }).catch(errHndl);
-          i.value = '';
-      }
-  };
-
-  window.sendChatFile = async () => {
-      const file = document.getElementById('chat-file').files[0];
-      if(!file || !activeRoom) return;
-      alertMsg("Uploading", "Sending file via Cloudinary... Please wait.");
-      try {
-          const url = await uploadToCloudinary(file);
-          await push(ref(db, `messages/${activeRoom}`), { from: uData.username, data: url, type: 'file', ts: Date.now() });
-          document.getElementById('sys-alert').style.display = 'none';
-          document.getElementById('chat-file').value = '';
-      } catch(e) { errHndl(e); }
-  };
-
-  // Back Button fixes inside popstate
-  window.onpopstate = function(e) {
-      if(document.getElementById('private-chat-window').classList.contains('open')) {
-          closeChat(false); history.pushState({page: 'app'}, "");
-      } else if (document.getElementById('edit-profile-modal').style.display === 'flex') {
-          closeEditProfile(); history.pushState({page: 'app'}, "");
-      } else if (document.getElementById('notif-modal').style.display === 'flex') {
-          document.getElementById('notif-modal').style.display = 'none'; history.pushState({page: 'app'}, "");
-      } else if (document.getElementById('settings-modal').style.display === 'flex') {
-          document.getElementById('settings-modal').style.display = 'none'; history.pushState({page: 'app'}, "");
-      } else if (document.getElementById('sidebar').classList.contains('active')) {
-          closeSidebar(); history.pushState({page: 'app'}, "");
-      }
-  };
-
-  window.logout = async () => { await signOut(auth); location.reload(); };
-
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
-    function navTo(tab, el) {
-        document.querySelectorAll('.page-content').forEach(p=>p.classList.remove('active'));
-        document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-        document.getElementById('page-'+tab).classList.add('active'); el.classList.add('active');
-        const t = {'home':'EduApp Pro', 'batch':'Timetable', 'notes':'Library', 'community':'Peer Chat', 'profile':'Profile'};
-        document.getElementById('head-title').innerText = t[tab];
-        history.pushState({page: tab}, "");
+  // ===== CONFIG =====
+  const SUPABASE_URL = "https://sarergpgiwmgbsinbznr.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhcmVyZ3BnaXdtZ2JzaW5iem5yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyOTUxMzcsImV4cCI6MjExMzg3MTEzN30.1WcSCAYY2LYQ2nL5cNvM0h14LIReFdUPbwoeppUjv8w";
+
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // ===== STATE =====
+  const state = {
+    screen: 'subjects',
+    subject: null,
+    chapter: null,
+    subjects: [],
+    chapters: [],
+    contents: [],
+    searchTerm: '',
+    currentPDF: null,
+    totalPages: 0,
+    renderedPages: new Set(),
+    observer: null,
+    blobUrl: null,
+  };
+
+  // ===== DOM =====
+  const $ = (id) => document.getElementById(id);
+  const contentEl = $('content');
+  const breadcrumbEl = $('breadcrumb');
+  const topbarTitle = $('topbar-title');
+  const searchBar = $('search-bar');
+  const searchInput = $('search-input');
+  const pdfViewer = $('pdf-viewer');
+  const pdfTitle = $('pdf-title');
+  const pdfPages = $('pdf-pages');
+  const pdfLoader = $('pdf-loader');
+  const pageIndicator = $('pdf-page-indicator');
+  const fabTop = $('fab-top');
+
+  // ===== THEME =====
+  function initTheme() {
+    const saved = localStorage.getItem('alpha-theme') || 'dark';
+    if (saved === 'light') document.body.classList.add('light');
+    $('theme-btn').textContent = saved === 'light' ? '☀️' : '🌙';
+  }
+  function toggleTheme() {
+    const isLight = document.body.classList.toggle('light');
+    localStorage.setItem('alpha-theme', isLight ? 'light' : 'dark');
+    $('theme-btn').textContent = isLight ? '☀️' : '🌙';
+  }
+  initTheme();
+
+  // ===== PWA INSTALL =====
+  let deferredPrompt = null;
+  let isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
+                    window.navigator.standalone === true;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  window.addEventListener('appinstalled', () => {
+    isInstalled = true;
+    deferredPrompt = null;
+  });
+  function installPWA() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+    } else {
+      alert("Browser menu (⋮) → 'Install app' / 'Add to Home screen' click karein.");
     }
-    function switchAdminTab(tab, el) {
-        document.querySelectorAll('#admin-app .page-content').forEach(p=>p.classList.remove('active'));
-        document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('active'));
-        document.getElementById(tab).classList.add('active'); el.classList.add('active');
+  }
+
+  // ===== SERVICE WORKER =====
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => console.error('SW err:', err));
+    });
+  }
+
+  // ===== NAVIGATION =====
+  function render() {
+    if (state.screen === 'subjects') renderSubjects();
+    else if (state.screen === 'chapters') renderChapters();
+    else if (state.screen === 'contents') renderContents();
+    renderBreadcrumb();
+    updateSearchPlaceholder();
+  }
+
+  function renderBreadcrumb() {
+    breadcrumbEl.innerHTML = '';
+    const crumbs = [];
+    crumbs.push({ label: 'Subjects', active: state.screen === 'subjects', onClick: () => goSubjects() });
+    if (state.subject) {
+      crumbs.push({ label: state.subject.name, active: state.screen === 'chapters', onClick: () => state.screen === 'contents' ? goChapters(state.subject) : null });
     }
+    if (state.chapter) {
+      crumbs.push({ label: state.chapter.title, active: state.screen === 'contents' });
+    }
+    crumbs.forEach((c, i) => {
+      if (i > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'sep'; sep.textContent = '›';
+        breadcrumbEl.appendChild(sep);
+      }
+      const el = document.createElement('span');
+      el.textContent = c.label;
+      el.className = c.active ? 'current' : 'crumb';
+      if (c.onClick) el.onclick = c.onClick;
+      breadcrumbEl.appendChild(el);
+    });
+  }
+
+  function updateSearchPlaceholder() {
+    if (state.screen === 'subjects') searchInput.placeholder = '🔍 Search subjects...';
+    else if (state.screen === 'chapters') searchInput.placeholder = '🔍 Search chapters...';
+    else searchInput.placeholder = '🔍 Search PDFs...';
+    searchInput.value = state.searchTerm;
+  }
+
+  function showSkeleton(count = 4) {
+    contentEl.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('div');
+      s.className = 'skeleton';
+      contentEl.appendChild(s);
+    }
+  }
+
+  function showEmpty(emoji, msg) {
+    contentEl.innerHTML = `<div class="empty-state"><div class="emoji">${emoji}</div><p>${msg}</p></div>`;
+  }
+
+  function listItem({ icon, iconClass, title, sub, chevron, onClick }) {
+    const btn = document.createElement('button');
+    btn.className = 'list-item';
+    btn.innerHTML = `
+      <div class="list-icon ${iconClass || ''}">${icon}</div>
+      <div class="list-text">
+        <div class="list-title"></div>
+        ${sub ? '<div class="list-sub"></div>' : ''}
+      </div>
+      ${chevron ? '<div class="list-chevron">›</div>' : ''}
+    `;
+    btn.querySelector('.list-title').textContent = title;
+    if (sub) btn.querySelector('.list-sub').textContent = sub;
+    btn.onclick = onClick;
+    return btn;
+  }
+
+  // ===== DATA LOADING =====
+  async function loadSubjects() {
+    state.screen = 'subjects';
+    state.subject = null;
+    state.chapter = null;
+    state.searchTerm = '';
+    searchInput.value = '';
+    topbarTitle.textContent = 'Alpha Notes';
+    showSkeleton(5);
+    renderBreadcrumb();
+    updateSearchPlaceholder();
+    try {
+      const { data, error } = await supabaseClient
+        .from('subjects').select('*').order('order_index', { ascending: true });
+      if (error) throw error;
+      state.subjects = data || [];
+      renderSubjects();
+    } catch (err) {
+      console.error('Subjects error:', err);
+      showEmpty('⚠️', 'Subjects load nahi ho paye. Internet check karein.');
+    }
+  }
+
+  function renderSubjects() {
+    contentEl.innerHTML = '';
+    const q = state.searchTerm.toLowerCase();
+    const list = state.subjects.filter(s => !q || s.name.toLowerCase().includes(q));
+    if (list.length === 0) {
+      showEmpty('📚', q ? 'Koi subject nahi mila' : 'Abhi koi subject nahi hai');
+      return;
+    }
+    list.forEach(sub => {
+      const btn = listItem({
+        icon: (sub.name || '?')[0].toUpperCase(),
+        title: sub.name,
+        sub: 'Tap to view chapters',
+        chevron: true,
+        onClick: () => goChapters(sub),
+      });
+      contentEl.appendChild(btn);
+    });
+    if (!isInstalled) {
+      const installWrap = document.createElement('div');
+      installWrap.innerHTML = `<button id="install-btn" style="display:block;" onclick="installPWA()">📲 Install Alpha App</button>`;
+      contentEl.appendChild(installWrap);
+    }
+  }
+
+  async function goChapters(sub) {
+    state.screen = 'chapters';
+    state.subject = sub;
+    state.chapter = null;
+    state.searchTerm = '';
+    searchInput.value = '';
+    topbarTitle.textContent = sub.name;
+    showSkeleton(4);
+    renderBreadcrumb();
+    updateSearchPlaceholder();
+    try {
+      const { data, error } = await supabaseClient
+        .from('chapters').select('*').eq('subject_id', sub.id).order('order_index', { ascending: true });
+      if (error) throw error;
+      state.chapters = data || [];
+      renderChapters();
+    } catch (err) {
+      console.error('Chapters error:', err);
+      showEmpty('⚠️', 'Chapters load nahi ho paye.');
+    }
+  }
+
+  function renderChapters() {
+    contentEl.innerHTML = '';
+    const q = state.searchTerm.toLowerCase();
+    const list = state.chapters.filter(c => !q || c.title.toLowerCase().includes(q));
+    if (list.length === 0) {
+      showEmpty('📖', q ? 'Koi chapter nahi mila' : 'Is subject me koi chapter nahi hai');
+      return;
+    }
+    list.forEach(chap => {
+      const btn = listItem({
+        icon: '📖',
+        title: chap.title,
+        sub: 'Tap to view PDFs',
+        chevron: true,
+        onClick: () => goContents(chap),
+      });
+      contentEl.appendChild(btn);
+    });
+  }
+
+  async function goContents(chap) {
+    state.screen = 'contents';
+    state.chapter = chap;
+    state.searchTerm = '';
+    searchInput.value = '';
+    topbarTitle.textContent = chap.title;
+    showSkeleton(4);
+    renderBreadcrumb();
+    updateSearchPlaceholder();
+    try {
+      const { data, error } = await supabaseClient
+        .from('contents').select('*').eq('chapter_id', chap.id).order('order_index', { ascending: true });
+      if (error) throw error;
+      state.contents = data || [];
+      renderContents();
+    } catch (err) {
+      console.error('Contents error:', err);
+      showEmpty('⚠️', 'PDFs load nahi ho paye.');
+    }
+  }
+
+  function renderContents() {
+    contentEl.innerHTML = '';
+    const q = state.searchTerm.toLowerCase();
+    const list = state.contents.filter(item => {
+      const t = (item.title || item.pdf_url || '').toLowerCase();
+      return !q || t.includes(q);
+    });
+    if (list.length === 0) {
+      showEmpty('📄', q ? 'Koi PDF nahi mila' : 'Is chapter me koi PDF nahi hai');
+      return;
+    }
+    list.forEach(item => {
+      const title = item.title || decodeURIComponent((item.pdf_url || '').split('/').pop().replace('.pdf', '')) || 'Untitled PDF';
+      const btn = listItem({
+        icon: '📄',
+        iconClass: 'pdf',
+        title,
+        sub: 'Tap to open PDF',
+        chevron: true,
+        onClick: () => openPDF(item.pdf_url, title),
+      });
+      contentEl.appendChild(btn);
+    });
+  }
+
+  // ===== PDF VIEWER =====
+  async function openPDF(rawUrl, title) {
+    pdfTitle.textContent = title || 'PDF';
+    pageIndicator.textContent = '…';
+    pdfViewer.classList.add('active');
+    pdfLoader.classList.add('active');
+    pdfPages.innerHTML = '';
+    state.renderedPages.clear();
+    if (state.observer) { state.observer.disconnect(); state.observer = null; }
+
+    try {
+      let finalUrl = rawUrl;
+      if (!rawUrl.startsWith('http')) {
+        finalUrl = `${SUPABASE_URL}/storage/v1/object/public/Alpha%20pdf/${encodeURIComponent(rawUrl)}`;
+      } else {
+        const u = new URL(rawUrl);
+        const enc = u.pathname.split('/').map(seg => encodeURIComponent(decodeURIComponent(seg))).join('/');
+        finalUrl = `${u.origin}${enc}${u.search}`;
+      }
+
+      const res = await fetch(finalUrl);
+      if (!res.ok) throw new Error('Fetch failed: ' + res.status);
+      const blob = await res.blob();
+
+      if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
+      state.blobUrl = URL.createObjectURL(blob);
+
+      const pdf = await pdfjsLib.getDocument(state.blobUrl).promise;
+      state.currentPDF = pdf;
+      state.totalPages = pdf.numPages;
+      pageIndicator.textContent = `1 / ${state.totalPages}`;
+
+      pdfLoader.classList.remove('active');
+
+      await renderPage(1);
+      if (state.totalPages >= 2) await renderPage(2);
+      setupObserver();
+    } catch (err) {
+      pdfLoader.classList.remove('active');
+      pdfViewer.classList.remove('active');
+      console.error('PDF error:', err);
+      alert('PDF load fail: ' + err.message);
+    }
+  }
+
+  async function renderPage(n) {
+    if (state.renderedPages.has(n)) return;
+    state.renderedPages.add(n);
+    const page = await state.currentPDF.getPage(n);
+    const containerWidth = pdfPages.clientWidth || window.innerWidth;
+    const unscaled = page.getViewport({ scale: 1 });
+    const scale = containerWidth / unscaled.width;
+    const viewport = page.getViewport({ scale: scale * window.devicePixelRatio });
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    canvas.dataset.page = n;
+
+    pdfPages.appendChild(canvas);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+  }
+
+  function setupObserver() {
+    if (state.observer) state.observer.disconnect();
+    state.observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const p = parseInt(entry.target.dataset.page, 10);
+          pageIndicator.textContent = `${p} / ${state.totalPages}`;
+          if (p + 1 <= state.totalPages && !state.renderedPages.has(p + 1)) {
+            renderPage(p + 1).then(() => {
+              const next = pdfPages.querySelector(`canvas[data-page="${p + 1}"]`);
+              if (next && state.observer) state.observer.observe(next);
+            });
+          }
+        }
+      });
+    }, { root: pdfPages, rootMargin: '300px' });
+
+    pdfPages.querySelectorAll('canvas').forEach(c => state.observer.observe(c));
+  }
+
+  function closePDF() {
+    pdfViewer.classList.remove('active');
+    pdfPages.innerHTML = '';
+    state.renderedPages.clear();
+    state.currentPDF = null;
+    if (state.observer) { state.observer.disconnect(); state.observer = null; }
+    if (state.blobUrl) { URL.revokeObjectURL(state.blobUrl); state.blobUrl = null; }
+  }
+
+  // ===== SEARCH =====
+  searchInput.addEventListener('input', (e) => {
+    state.searchTerm = e.target.value;
+    if (state.screen === 'subjects') renderSubjects();
+    else if (state.screen === 'chapters') renderChapters();
+    else renderContents();
+  });
+
+  // ===== SCROLL TO TOP =====
+  contentEl.addEventListener('scroll', () => {
+    fabTop.classList.toggle('show', contentEl.scrollTop > 400);
+  });
+  function scrollToTop() {
+    contentEl.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ===== ANTI-INSPECT =====
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey && ['s', 'p', 'u', 'c', 'v'].includes(e.key.toLowerCase())) ||
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))) {
+      e.preventDefault(); return false;
+    }
+  });
+
+  // ===== INIT =====
+  loadSubjects();
 </script>
 </body>
 </html>
