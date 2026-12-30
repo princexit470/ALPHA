@@ -108,7 +108,8 @@
         .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; color: var(--text-color); position: relative; }
         .chat-row.unread { background: var(--highlight) !important; border: 2px solid var(--warning) !important; border-left: 5px solid var(--primary) !important; }
         .chat-unread-badge { background: var(--danger); color: white; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: bold; min-width: 22px; text-align: center; }
-        .avatar-circle { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; }
+        .avatar-circle { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; position: relative; }
+        .avatar-badge { position: absolute; top: -4px; right: -4px; background: var(--danger); color: #fff; font-size: 11px; font-weight: bold; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--card-bg); }
 
         #private-chat-window { position: absolute; top: 0; left: 100%; width: 100%; height: 100%; background: var(--bg-color); z-index: 300; display: flex; flex-direction: column; transition: 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
         #private-chat-window.open { left: 0; }
@@ -577,6 +578,7 @@
   let notifTimer = null;
   const highlightedKeys = new Set();
   let currentPeersList = [];
+  let unreadMap = {};
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -670,6 +672,7 @@
       try { const raw = localStorage.getItem(UNREAD_KEY + uData?.username + '_' + peer); return raw ? JSON.parse(raw) : 0; } catch(e) { return 0; }
   }
   function setUnreadCount(peer, count) {
+      unreadMap[peer] = count;
       try { localStorage.setItem(UNREAD_KEY + uData?.username + '_' + peer, JSON.stringify(count)); updateChatBadge(); } catch(e) {}
   }
   function totalUnread() {
@@ -708,7 +711,10 @@
   window.toggleChatNotif = () => {
       if (!activePeer) return;
       const cur = isChatNotifOn(activePeer);
-      setChatNotifOn(activePeer, !cur);
+      const next = !cur;
+      setChatNotifOn(activePeer, next);
+      if (next) remove(ref(db, `muted_chats/${uData.username}/${activePeer}`)).catch(() => {});
+      else set(ref(db, `muted_chats/${uData.username}/${activePeer}`), true).catch(() => {});
       updateChatNotifIcon();
   };
   function updateChatNotifIcon() {
@@ -757,6 +763,10 @@
               contents: { en: message || "" }
           };
           if (username) {
+              if (uData && uData.username) {
+                  const muteSnap = await get(ref(db, `muted_chats/${username}/${uData.username}`));
+                  if (muteSnap.exists() && muteSnap.val() === true) return;
+              }
               const subSnap = await get(ref(db, 'onesignal_ids/' + username));
               if (subSnap.exists() && subSnap.val()) {
                   payload.include_subscription_ids = [subSnap.val()];
@@ -1638,9 +1648,9 @@
           return;
       }
       currentPeersList.forEach(({ peer, room }) => {
-          const unread = getUnreadCount(peer);
-          const unreadBadge = unread > 0 ? `<span class="chat-unread-badge">${unread}</span>` : '';
-          pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(room)}', '${escapeHtml(peer)}')"><div class="avatar-circle">${escapeHtml(peer[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(peer)}</b>${unread > 0 ? `<div style="font-size:11px; color:var(--danger); font-weight:bold;">${unread} new message${unread > 1 ? 's' : ''}</div>` : ''}</div>${unreadBadge}</div>`;
+          const unread = unreadMap[peer] !== undefined ? unreadMap[peer] : getUnreadCount(peer);
+          const circleBadge = unread > 0 ? `<span class="avatar-badge">${unread > 99 ? '99+' : unread}</span>` : '';
+          pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(room)}', '${escapeHtml(peer)}')"><div class="avatar-circle">${escapeHtml(peer[0].toUpperCase())}${circleBadge}</div><div style="flex:1;"><b>@${escapeHtml(peer)}</b></div></div>`;
       });
   }
 
