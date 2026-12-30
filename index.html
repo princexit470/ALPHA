@@ -118,7 +118,7 @@
         .sent-wrap { align-items: flex-end; }
         .recv-wrap { align-items: flex-start; }
         .bubble { width: fit-content; max-width: 75%; padding: 8px 12px; border-radius: 16px; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; line-height: 1.4; position: relative; transition: transform 0.2s; }
-        .bubble.new-msg { animation: msgHighlight 2s ease-out; }
+        .bubble.new-msg { animation: msgHighlight 3.5s ease-out; }
         @keyframes msgHighlight { 0% { background: var(--highlight); } 100% { background: inherit; } }
         .bubble img, .bubble video { width: 100%; max-width: 220px; border-radius: 10px; margin-top: 5px; cursor: pointer; }
         .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
@@ -592,6 +592,7 @@
   let optimisticMsgs = {};
   let notifTimer = null;
   const highlightedKeys = new Set();
+  const roomHighlightTimers = {};
   let currentPeersList = [];
   let unreadMap = {};
   let blockedPeers = new Set();
@@ -2031,22 +2032,27 @@
           const isBlocked = blockedPeers.has(peer);
           const prevKeys = seenMsgKeysByRoom[room] || new Set();
           const nextKeys = new Set();
-          let newlyArrivedCount = 0;
 
           msgs.forEach(m => {
               if (m._key) nextKeys.add(m._key);
               if (!isBlocked && activeRoom !== room && prevKeys.size > 0 && !prevKeys.has(m._key) && m.from !== uData.username) {
-                  newlyArrivedCount++;
+                  highlightedKeys.add(m._key);
+                  if (roomHighlightTimers[m._key]) clearTimeout(roomHighlightTimers[m._key]);
+                  roomHighlightTimers[m._key] = setTimeout(() => {
+                      highlightedKeys.delete(m._key);
+                      delete roomHighlightTimers[m._key];
+                  }, 3500);
                   const classInfo = m._senderClass ? ` [${m._senderClass}]` : '';
                   showNotification('New message from @' + peer + classInfo, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
               }
           });
           seenMsgKeysByRoom[room] = nextKeys;
 
-          if (activeRoom === room) {
+          if (activeRoom === room || isBlocked) {
               setUnreadCount(peer, 0);
-          } else if (!isBlocked && newlyArrivedCount > 0) {
-              setUnreadCount(peer, Number(unreadMap[peer] || 0) + newlyArrivedCount);
+          } else {
+              const unreadCount = msgs.filter(m => m.from !== uData.username && !(m._readBy || []).includes(uData.username)).length;
+              setUnreadCount(peer, unreadCount);
           }
 
           msgs.forEach(m => {
