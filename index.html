@@ -30,11 +30,11 @@
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
         body { background-color: #111; display: flex; justify-content: center; height: 100vh; height: 100dvh; overflow: hidden; margin: 0; overscroll-behavior: none; }
-        .app-container { width: 100%; max-width: 420px; height: 100%; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; transition: background 0.3s; }
+        .app-container { width: 100%; max-width: 100%; height: 100%; background: var(--bg-color); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; transition: background 0.3s; }
 
         #splash-screen { position:absolute; top:0; left:0; width:100%; height:100%; background:var(--bg-color); z-index:9999999; display:flex; align-items:center; justify-content:center; flex-direction:column; }
         #sys-alert { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 99999999; display: none; align-items: center; justify-content: center; }
-        .alert-box { background: var(--card-bg); width: 85%; max-height:80vh; overflow-y:auto; border-radius: 20px; padding: 25px; text-align: center; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); animation: pop 0.3s forwards; position: relative; color: var(--text-color); }
+        .alert-box { background: var(--card-bg); width: 85%; max-width: 400px; max-height:80vh; overflow-y:auto; border-radius: 20px; padding: 25px; text-align: center; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); animation: pop 0.3s forwards; position: relative; color: var(--text-color); }
         @keyframes pop { to { transform: scale(1); } }
 
         input, select, textarea {
@@ -62,7 +62,7 @@
             background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100;
         }
         #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal { z-index: 9999; }
-        .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; color: var(--text-color); }
+        .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; max-width: 420px; width: 100%; margin: 0 auto; color: var(--text-color); }
         .auth-step.active { display: flex; animation: slideUp 0.4s; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -88,7 +88,7 @@
         .menu-badge { background: var(--danger); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: auto; font-weight: bold; }
 
         .card { background: var(--card-bg); padding: 15px; border-radius: 16px; margin-bottom: 15px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); color: var(--text-color); position: relative; }
-        .slider-container { width: 100%; height: 160px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; flex-shrink: 0; }
+        .slider-container { width: 100%; height: 180px; position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 20px; flex-shrink: 0; }
         .slide { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; transition: 1s; background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; color: white; }
         .slide.active { opacity: 1; z-index: 2; }
         .slide::after { content: ''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(0deg, rgba(0,0,0,0.8), transparent); z-index: -1; }
@@ -249,7 +249,7 @@
           safari_web_id: "web.onesignal.auto.1de7b938-6047-48aa-bcdd-0245aac21a82",
           serviceWorkerPath: "sw.js",
           notifyButton: {
-            enable: true,
+            enable: false,
           },
         });
       });
@@ -537,6 +537,7 @@
   const MAX_FILE_MB = 4;
   const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
   const USER_CACHE_KEY = 'alpha_cached_user_v1';
+  const PUSH_SERVER_URL = "https://script.google.com/macros/s/AKfycbwKYidgaDIQJrgUhNEWP4tqcnQws2f7d6D2IiiheUc_ayZ0SLhsvNsqu0Uo0ieVY4cn9g/exec";
 
   let uData = null;
   let activeRoom = null;
@@ -733,10 +734,10 @@
   if (!isInstalled) setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
   else installMenuItem.classList.add('install-hidden');
 
-  // ===== NOTIFICATIONS =====
+  // ===== NOTIFICATIONS (Google Apps Script -> OneSignal) =====
   async function sendOneSignalPush({ username, targetClass, title, message }) {
       try {
-          if (!CFG.ONESIGNAL_APP_ID || !CFG.ONESIGNAL_API_KEY) return;
+          if (!CFG.ONESIGNAL_APP_ID) return;
           const payload = {
               app_id: CFG.ONESIGNAL_APP_ID,
               target_channel: "push",
@@ -750,20 +751,14 @@
           } else {
               payload.included_segments = ["Total Subscriptions"];
           }
-          const res = await fetch("https://api.onesignal.com/notifications", {
+          await fetch(PUSH_SERVER_URL, {
               method: "POST",
-              headers: {
-                  "Content-Type": "application/json; charset=utf-8",
-                  "Authorization": "Key " + CFG.ONESIGNAL_API_KEY
-              },
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain" },
               body: JSON.stringify(payload)
           });
-          const data = await res.json();
-          if (!res.ok || data.errors) {
-              console.error("OneSignal API error:", data);
-          }
       } catch (e) {
-          console.error("OneSignal push error:", e);
+          console.error("Push error:", e);
       }
   }
 
