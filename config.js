@@ -1,7 +1,7 @@
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyD1QzEaUc2NXPL17VveRHMVvLTbMQT1epQ",
   authDomain: "ed-hub-562bb.firebaseapp.com",
-  databaseURL: "https://ed-hub-562bb-default-rtdb.firebaseio.com",
+  databaseURL: "https://ed-hub-562bb-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "ed-hub-562bb",
   storageBucket: "ed-hub-562bb.firebasestorage.app",
   messagingSenderId: "1005539549129",
