@@ -18,6 +18,9 @@ const CLOUDINARY_UPLOAD_PRESET = "princexit_upload";
 const ADMIN_EMAIL = "princekvishwakarma@yahoo.com";
 const VAPID_KEY = "BEmiM9_-ZKwXX6zIrp__NZ7XtCX_pR3KiOJOXFPpLPQ7CnLTOcWDgAAcklThwqDboiVgHiv-keTylyr9x6U4hSs";
 
+const ONESIGNAL_APP_ID = "b047b934-1db9-4e95-84f9-fd5c1edced79";
+const ONESIGNAL_API_KEY = "os_v2_app_wbd3sna5xfhjlbhz7vob5xhnpefa6c7wxe7ednftgcyqkc2deiq4r73tcukzw73nmnboypspux2s4vhfipq6dm2buukj7yj6zjyyaxi";
+
 window.ALPHA_CONFIG = {
   FIREBASE_CONFIG,
   SUPABASE_URL,
@@ -27,4 +30,6 @@ window.ALPHA_CONFIG = {
   CLOUDINARY_UPLOAD_PRESET,
   ADMIN_EMAIL,
   VAPID_KEY,
+  ONESIGNAL_APP_ID,
+  ONESIGNAL_API_KEY,
 };
