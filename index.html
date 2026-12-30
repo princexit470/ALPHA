@@ -246,6 +246,7 @@
       OneSignalDeferred.push(async function(OneSignal) {
         await OneSignal.init({
           appId: "b047b934-1db9-4e95-84f9-fd5c1edced79",
+          serviceWorkerPath: "sw.js",
         });
       });
     </script>
@@ -523,7 +524,6 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getDatabase, ref, set, get, push, remove, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-  import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
   const CFG = window.ALPHA_CONFIG;
   const app = initializeApp(CFG.FIREBASE_CONFIG);
@@ -729,10 +729,6 @@
   if (!isInstalled) setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
   else installMenuItem.classList.add('install-hidden');
 
-  if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  }
-
   // ===== NOTIFICATIONS =====
   async function sendOneSignalPush({ username, targetClass, title, message }) {
       try {
@@ -750,7 +746,7 @@
           } else {
               payload.included_segments = ["Total Subscriptions"];
           }
-          await fetch("https://api.onesignal.com/notifications", {
+          const res = await fetch("https://api.onesignal.com/notifications", {
               method: "POST",
               headers: {
                   "Content-Type": "application/json; charset=utf-8",
@@ -758,17 +754,15 @@
               },
               body: JSON.stringify(payload)
           });
+          const data = await res.json();
+          if (!res.ok || data.errors) {
+              console.error("OneSignal API error:", data);
+          }
       } catch (e) {
           console.error("OneSignal push error:", e);
       }
   }
 
-  async function requestNotificationPermission() {
-      if (!('Notification' in window)) return;
-      if (Notification.permission === 'default') {
-          try { await Notification.requestPermission(); } catch(e) {}
-      }
-  }
   let audioCtx = null;
   function playBeep() {
       try {
@@ -804,30 +798,6 @@
       }
       if ('vibrate' in navigator) { try { navigator.vibrate([200, 100, 200]); } catch(e) {} }
       playBeep();
-  }
-
-  async function setupFCM() {
-      try {
-          if (!('Notification' in window)) return;
-          const permission = await Notification.requestPermission();
-          if (permission !== 'granted') return;
-
-          const messaging = getMessaging(app);
-          const token = await getToken(messaging, { vapidKey: CFG.VAPID_KEY });
-
-          if (token && auth.currentUser) {
-              await set(ref(db, 'fcm_tokens/' + auth.currentUser.uid), { token: token, ts: Date.now() });
-              window._fcmToken = token;
-          }
-
-          onMessage(messaging, (payload) => {
-              const t = payload.notification?.title || payload.data?.title || 'Alpha';
-              const b = payload.notification?.body || payload.data?.body || '';
-              showNotification(t, b);
-          });
-      } catch (e) {
-          console.error('FCM setup error:', e);
-      }
   }
 
   window.toggleDarkMode = () => {
@@ -1025,14 +995,14 @@
           populateProfileUI();
           setupAdminUI();
           if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
-          requestNotificationPermission().catch(()=>{});
-          setupFCM().catch(e => console.error('FCM skipped:', e));
 
           window.OneSignalDeferred = window.OneSignalDeferred || [];
           OneSignalDeferred.push(async function(OneSignal) {
               if (data && data.username) {
                   await OneSignal.login(data.username);
                   if (data.class) OneSignal.User.addTag("class", data.class);
+                  await OneSignal.Notifications.requestPermission();
+                  await OneSignal.User.PushSubscription.optIn();
               }
           });
 
