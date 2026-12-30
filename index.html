@@ -823,7 +823,23 @@
   if (!isInstalled) setTimeout(() => { if (!isInstalled) installMenuItem.style.display = 'flex'; }, 1000);
   else installMenuItem.classList.add('install-hidden');
 
-  // ===== NOTIFICATIONS (Google Apps Script -> OneSignal) =====
+  // ===== ONESIGNAL PERMISSION & PUSH (Google Apps Script -> OneSignal) =====
+  async function syncOneSignalPermission(OneSignal, username) {
+      if (!OneSignal || !username) return;
+      const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'default';
+      const optedIn = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
+      const isAllowed = perm === 'granted' && optedIn;
+      try {
+          await OneSignal.User.addTag("push_enabled", isAllowed ? "true" : "false");
+      } catch (_) {}
+      const subId = OneSignal.User && OneSignal.User.PushSubscription ? OneSignal.User.PushSubscription.id : null;
+      if (isAllowed && subId) {
+          set(ref(db, 'onesignal_ids/' + username), subId).catch(() => {});
+      } else if (!isAllowed) {
+          remove(ref(db, 'onesignal_ids/' + username)).catch(() => {});
+      }
+  }
+
   async function sendOneSignalPush({ username, targetClass, title, message }) {
       try {
           if (!CFG.ONESIGNAL_APP_ID) return;
@@ -839,15 +855,18 @@
                   if (blockSnap.exists() && blockSnap.val() === true) return;
               }
               const subSnap = await get(ref(db, 'onesignal_ids/' + username));
-              if (subSnap.exists() && subSnap.val()) {
-                  payload.include_subscription_ids = [subSnap.val()];
-              } else {
-                  payload.include_aliases = { external_id: [username] };
-              }
+              const subId = subSnap.exists() ? subSnap.val() : null;
+              if (!subId) return;
+              payload.include_subscription_ids = [subId];
           } else if (targetClass && targetClass !== "all") {
-              payload.filters = [{ field: "tag", key: "class", relation: "=", value: targetClass }];
+              payload.filters = [
+                  { field: "tag", key: "class", relation: "=", value: targetClass },
+                  { field: "tag", key: "push_enabled", relation: "=", value: "true" }
+              ];
           } else {
-              payload.included_segments = ["Total Subscriptions"];
+              payload.filters = [
+                  { field: "tag", key: "push_enabled", relation: "=", value: "true" }
+              ];
           }
           const res = await fetch(PUSH_SERVER_URL, {
               method: "POST",
@@ -855,6 +874,9 @@
               body: JSON.stringify(payload)
           });
           const txt = await res.text();
+          if (txt.includes("All included players are not subscribed")) {
+              return;
+          }
           if (txt.includes("errors") || txt.includes("error")) {
               alertMsg("Push Error", txt);
           }
@@ -1102,12 +1124,13 @@
               if (data && data.username) {
                   await OneSignal.login(data.username);
                   if (data.class) OneSignal.User.addTag("class", data.class);
-                  const saveSubId = () => {
-                      const subId = OneSignal.User.PushSubscription.id;
-                      if (subId) set(ref(db, 'onesignal_ids/' + data.username), subId).catch(() => {});
-                  };
-                  saveSubId();
-                  OneSignal.User.PushSubscription.addEventListener("change", saveSubId);
+                  await syncOneSignalPermission(OneSignal, data.username);
+                  OneSignal.User.PushSubscription.addEventListener("change", () => {
+                      syncOneSignalPermission(OneSignal, data.username);
+                  });
+                  OneSignal.Notifications.addEventListener("permissionChange", () => {
+                      syncOneSignalPermission(OneSignal, data.username);
+                  });
               }
           });
 
@@ -1234,11 +1257,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'Banner', meta, async (uploadedUrl) => {
                       await push(ref(db, 'banners'), { ...meta, url: uploadedUrl, ts: Date.now() });
+                      await sendOneSignalPush({ targetClass, title: 'New Banner: ' + title, message: sub || title });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'banners'), { ...meta, url, ts: Date.now() });
+              await sendOneSignalPush({ targetClass, title: 'New Banner: ' + title, message: sub || title });
           } else if (type === 'topper') {
               const name = document.getElementById('f-top-name').value.trim();
               const score = document.getElementById('f-top-score').value.trim();
@@ -1264,6 +1289,7 @@
               const cls = document.getElementById('f-batch-class').value;
               if (!time || !sub) return alertMsg("Error", "Time & Subject required.");
               await push(ref(db, 'batches'), { time, sub, link, class: cls, ts: Date.now() });
+              await sendOneSignalPush({ targetClass: cls, title: 'New Live Class: ' + sub, message: 'Time: ' + time });
           } else if (type === 'note') {
               const title = document.getElementById('f-note-title').value.trim();
               const sub = document.getElementById('f-note-sub').value;
@@ -1277,11 +1303,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'Note', meta, async (uploadedUrl) => {
                       await push(ref(db, 'notes'), { ...meta, url: uploadedUrl, ts: Date.now() });
+                      await sendOneSignalPush({ targetClass: cls, title: 'New Update (' + sub + ')', message: title });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'notes'), { ...meta, url, ts: Date.now() });
+              await sendOneSignalPush({ targetClass: cls, title: 'New Update (' + sub + ')', message: title });
           } else if (type === 'pdf') {
               const title = document.getElementById('f-pdf-title').value.trim();
               const folder = document.getElementById('f-pdf-folder').value.trim() || 'General';
@@ -1295,11 +1323,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'PDF', meta, async (uploadedUrl) => {
                       await push(ref(db, 'supabase_pdfs'), { ...meta, url: uploadedUrl, ts: Date.now(), uploadedBy: auth.currentUser.email });
+                      await sendOneSignalPush({ targetClass: cls, title: 'New PDF: ' + title, message: folder });
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'supabase_pdfs'), { ...meta, url, ts: Date.now(), uploadedBy: auth.currentUser.email });
+              await sendOneSignalPush({ targetClass: cls, title: 'New PDF: ' + title, message: folder });
           }
           closeAdminForm();
           alertMsg("Success", "Added successfully!");
