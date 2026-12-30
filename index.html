@@ -239,6 +239,16 @@
         #file-preview-modal .fp-actions { position: absolute; bottom: 20px; display: flex; gap: 10px; }
         #file-preview-modal .fp-actions button { background: rgba(255,255,255,0.2); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: bold; cursor: pointer; }
     </style>
+
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        await OneSignal.init({
+          appId: "b047b934-1db9-4e95-84f9-fd5c1edced79",
+        });
+      });
+    </script>
 </head>
 <body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
 
@@ -561,7 +571,6 @@
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
 
-  // Instant boot from cache so app doesn't hang on splash screen after background refresh
   try {
       const cachedUser = JSON.parse(localStorage.getItem(USER_CACHE_KEY) || 'null');
       if (cachedUser && cachedUser.username) {
@@ -725,6 +734,35 @@
   }
 
   // ===== NOTIFICATIONS =====
+  async function sendOneSignalPush({ username, targetClass, title, message }) {
+      try {
+          if (!CFG.ONESIGNAL_APP_ID || !CFG.ONESIGNAL_API_KEY) return;
+          const payload = {
+              app_id: CFG.ONESIGNAL_APP_ID,
+              target_channel: "push",
+              headings: { en: title || "Alpha" },
+              contents: { en: message || "" }
+          };
+          if (username) {
+              payload.include_aliases = { external_id: [username] };
+          } else if (targetClass && targetClass !== "all") {
+              payload.filters = [{ field: "tag", key: "class", relation: "=", value: targetClass }];
+          } else {
+              payload.included_segments = ["Total Subscriptions"];
+          }
+          await fetch("https://api.onesignal.com/notifications", {
+              method: "POST",
+              headers: {
+                  "Content-Type": "application/json; charset=utf-8",
+                  "Authorization": "Key " + CFG.ONESIGNAL_API_KEY
+              },
+              body: JSON.stringify(payload)
+          });
+      } catch (e) {
+          console.error("OneSignal push error:", e);
+      }
+  }
+
   async function requestNotificationPermission() {
       if (!('Notification' in window)) return;
       if (Notification.permission === 'default') {
@@ -989,6 +1027,15 @@
           if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
           requestNotificationPermission().catch(()=>{});
           setupFCM().catch(e => console.error('FCM skipped:', e));
+
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          OneSignalDeferred.push(async function(OneSignal) {
+              if (data && data.username) {
+                  await OneSignal.login(data.username);
+                  if (data.class) OneSignal.User.addTag("class", data.class);
+              }
+          });
+
           Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotificationSystem() ]).catch(e => console.error('Data load err:', e));
           initCommunity();
           renderClassSwitcher();
@@ -1238,6 +1285,7 @@
       if (!title || !msg) return alertMsg("Error", "Title & Message required.");
       try {
           await push(ref(db, `user_notifications/${uid}`), { title, msg, ts: Date.now() });
+          sendOneSignalPush({ username, title, message: msg });
           alertMsg("Sent", "Notification sent to @" + username);
           document.getElementById('user-notif-title').value = '';
           document.getElementById('user-notif-msg').value = '';
@@ -1245,8 +1293,10 @@
   };
 
   window.sendFeeReminder = async (uid, username, pending) => {
+      const msg = `Aapki fee ₹${pending} pending hai. Kripya jaldi jama karein.`;
       try {
-          await push(ref(db, `user_notifications/${uid}`), { title: 'Fee Reminder', msg: `Aapki fee ₹${pending} pending hai. Kripya jaldi jama karein.`, ts: Date.now() });
+          await push(ref(db, `user_notifications/${uid}`), { title: 'Fee Reminder', msg, ts: Date.now() });
+          sendOneSignalPush({ username, title: 'Fee Reminder', message: msg });
           alertMsg("Sent", "Fee reminder sent to @" + username);
       } catch(e) { errHndl(e); }
   };
@@ -1263,6 +1313,7 @@
       if (!t || !m) return alertMsg("Error", "Title & Message required.");
       try {
           await push(ref(db, 'notifications'), { title: t, msg: m, targetClass, ts: Date.now() });
+          sendOneSignalPush({ targetClass, title: t, message: m });
           alertMsg("Sent", "Notification sent!");
           document.getElementById('notif-title').value = '';
           document.getElementById('notif-msg').value = '';
@@ -1801,6 +1852,7 @@
       if (replyTarget) msg.replyTo = replyTarget;
 
       const roomId = activeRoom;
+      const peerToNotify = activePeer;
       const cached = getCachedMsgs(roomId) || [];
       cached.push({ ...msg, _key: tempId, _uploading: false });
       saveCachedMsgs(roomId, cached);
@@ -1812,6 +1864,7 @@
       try {
           const refPush = push(ref(db, `messages/${roomId}`));
           await set(refPush, msg);
+          if (peerToNotify) sendOneSignalPush({ username: peerToNotify, title: 'New message from @' + uData.username, message: text.slice(0, 80) });
           const key = refPush.key;
           const updated = getCachedMsgs(roomId) || [];
           updated.forEach(m => { if (m._tempId === tempId) { m._key = key; m._senderClass = senderClass; } });
@@ -1825,6 +1878,7 @@
       if (!file || !activeRoom) return;
       if (file.size > MAX_FILE_BYTES) { alertMsg("File Too Large", `Send less than ${MAX_FILE_MB} MB file.`); fileEl.value = ''; return; }
       const roomId = activeRoom;
+      const peerToNotify = activePeer;
       const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
       const ts = Date.now();
       const fileName = file.name;
@@ -1852,6 +1906,7 @@
           cancelReply();
           const refPush = push(ref(db, `messages/${roomId}`));
           await set(refPush, final);
+          if (peerToNotify) sendOneSignalPush({ username: peerToNotify, title: 'New file from @' + uData.username, message: '📎 ' + fileName });
           const updated = getCachedMsgs(roomId) || [];
           updated.forEach(m => { if (m._tempId === tempId) { m._key = refPush.key; m._uploading = false; m.data = url; m._uploadPct = 100; } });
           saveCachedMsgs(roomId, updated);
