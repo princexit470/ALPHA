@@ -104,7 +104,7 @@
         .topper-del-btn { position: absolute; top: -4px; right: 6px; background: var(--danger); color: #fff; border: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; z-index: 5; }
 
         .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; color: var(--text-color); position: relative; }
-        .chat-row.unread { border-left: 4px solid var(--primary); }
+        .chat-row.unread { background: var(--highlight) !important; border: 2px solid var(--warning) !important; border-left: 5px solid var(--primary) !important; }
         .chat-unread-badge { background: var(--danger); color: white; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: bold; min-width: 22px; text-align: center; }
         .avatar-circle { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; }
 
@@ -758,14 +758,18 @@
           } else {
               payload.included_segments = ["Total Subscriptions"];
           }
-          await fetch(PUSH_SERVER_URL, {
+          const res = await fetch(PUSH_SERVER_URL, {
               method: "POST",
-              mode: "no-cors",
               headers: { "Content-Type": "text/plain" },
               body: JSON.stringify(payload)
           });
+          const txt = await res.text();
+          if (txt.includes("errors") || txt.includes("error")) {
+              alertMsg("Push Error", txt);
+          }
       } catch (e) {
           console.error("Push error:", e);
+          alertMsg("Push Error", e.message);
       }
   }
 
@@ -1918,10 +1922,8 @@
                   msgs.sort((a,b) => (a.ts||0) - (b.ts||0));
                   const cached = getCachedMsgs(room) || [];
                   const cachedKeys = new Set(cached.map(m => m._key));
-                  let newCount = 0;
                   msgs.forEach(m => {
                       if (!cachedKeys.has(m._key) && m.from !== uData.username) {
-                          newCount++;
                           if (isChatNotifOn(peer)) {
                               const classInfo = m._senderClass ? ` [${m._senderClass}]` : '';
                               showNotification('New message from @' + peer + classInfo, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
@@ -1929,7 +1931,8 @@
                       }
                   });
                   saveCachedMsgs(room, msgs);
-                  if (newCount > 0) { const prev = getUnreadCount(peer); setUnreadCount(peer, prev + newCount); }
+                  const unreadCount = msgs.filter(m => m.from !== uData.username && !(m._readBy || []).includes(uData.username)).length;
+                  setUnreadCount(peer, unreadCount);
                   msgs.forEach(m => {
                       if (m.from !== uData.username) {
                           const delivered = m._deliveredTo || [];
