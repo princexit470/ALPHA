@@ -57,11 +57,11 @@
         .file-upload-box { border: 2px dashed var(--primary); padding: 15px; text-align: center; border-radius: 12px; margin: 10px 0; color: var(--primary); cursor: pointer; position: relative; font-weight: bold; }
         .file-upload-box input { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; cursor: pointer; }
 
-        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal {
+        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal, #peer-profile-modal {
             display: none; height: 100%; flex-direction: column;
             background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100;
         }
-        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal { z-index: 9999; }
+        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal, #peer-profile-modal { z-index: 9999; }
         .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; max-width: 420px; width: 100%; margin: 0 auto; color: var(--text-color); }
         .auth-step.active { display: flex; animation: slideUp 0.4s; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
@@ -106,7 +106,7 @@
         .topper-del-btn { position: absolute; top: -4px; right: 6px; background: var(--danger); color: #fff; border: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; z-index: 5; }
 
         .chat-row, .req-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); cursor: pointer; background: var(--card-bg); border-radius: 12px; margin-bottom: 10px; color: var(--text-color); position: relative; }
-        .chat-row.unread { background: var(--highlight) !important; border: 2px solid var(--warning) !important; border-left: 5px solid var(--primary) !important; }
+        .chat-row.unread { background: var(--highlight) !important; border: 2px solid var(--warning) !important; border-left: 5px solid var(--danger) !important; }
         .chat-unread-badge { background: var(--danger); color: white; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: bold; min-width: 22px; text-align: center; }
         .avatar-circle { width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; margin-right: 15px; flex-shrink: 0; position: relative; }
         .avatar-badge { position: absolute; top: -4px; right: -4px; background: var(--danger); color: #fff; font-size: 11px; font-weight: bold; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--card-bg); }
@@ -164,8 +164,13 @@
         .upload-progress .up-bar { height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; overflow: hidden; margin-top: 4px; }
         .upload-progress .up-fill { height: 100%; background: #fff; transition: width 0.3s; }
 
-        #chat-notif-toggle { font-size: 20px; cursor: pointer; color: var(--primary); padding: 0 8px; }
-        #chat-notif-toggle.off { color: var(--text-muted); opacity: 0.5; }
+        #chat-more-btn { font-size: 20px; cursor: pointer; color: var(--text-color); padding: 4px 8px; }
+        #chat-more-menu { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 600; display: none; align-items: flex-start; justify-content: flex-end; padding: 60px 16px 0 0; }
+        #chat-more-menu.show { display: flex; }
+        .chat-more-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 8px; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        .chat-more-item { padding: 12px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--text-color); }
+        .chat-more-item:hover { background: var(--input-bg); }
+        .chat-more-item.danger { color: var(--danger); }
 
         #msg-action-menu { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; display: none; align-items: center; justify-content: center; }
         #msg-action-menu.show { display: flex; }
@@ -284,6 +289,18 @@
             <span id="notif-popup-msg">Message</span>
         </div>
         <i class="fa-solid fa-xmark" style="font-size:18px; color:var(--text-muted); padding:4px;"></i>
+    </div>
+
+    <div id="chat-more-menu" onclick="closeChatMoreMenu()">
+        <div class="chat-more-box" onclick="event.stopPropagation()">
+            <div class="chat-more-item" onclick="viewActivePeerProfile()"><i class="fa-solid fa-user"></i> View Profile</div>
+            <div class="chat-more-item danger" id="chat-block-menu-item" onclick="toggleBlockActivePeer()"><i class="fa-solid fa-ban"></i> <span id="chat-block-label">Block User</span></div>
+        </div>
+    </div>
+
+    <div id="peer-profile-modal">
+        <header><i class="fa-solid fa-arrow-left" onclick="closeModal('peer-profile-modal')"></i> <h3>User Profile</h3> <div style="width:20px;"></div></header>
+        <div style="flex:1; overflow-y:auto; padding:20px;" id="peer-profile-body"></div>
     </div>
 
     <div id="msg-action-menu">
@@ -496,7 +513,7 @@
             <header>
                 <i class="fa-solid fa-arrow-left" onclick="closeChat()"></i>
                 <h3 id="chat-peer-name" style="flex:1; margin-left:15px;">Peer</h3>
-                <i class="fa-solid fa-bell" id="chat-notif-toggle" onclick="toggleChatNotif()" title="Toggle notifications"></i>
+                <i class="fa-solid fa-ellipsis-vertical" id="chat-more-btn" onclick="openChatMoreMenu()" title="More options"></i>
             </header>
             <div class="msg-flow" id="chat-msgs"></div>
             <div id="reply-preview">
@@ -567,18 +584,18 @@
   const uploadsMenuItem = document.getElementById('uploads-menu-item');
 
   const MSG_CACHE_KEY = 'alpha_msgs_';
-  const UNREAD_KEY = 'alpha_unread_';
-  const CHAT_NOTIF_KEY = 'alpha_chat_notif_';
   let msgEditTarget = null;
   let replyTarget = null;
   let uploadQueue = [];
   let uploadSeq = 0;
-  let chatPeerUnsubs = [];
+  let chatPeerUnsubs = {};
   let optimisticMsgs = {};
   let notifTimer = null;
   const highlightedKeys = new Set();
   let currentPeersList = [];
   let unreadMap = {};
+  let blockedPeers = new Set();
+  let seenMsgKeysByRoom = {};
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -634,12 +651,13 @@
 
   window.addEventListener('popstate', () => {
       if (document.getElementById('file-preview-modal').classList.contains('show')) { closeFilePreview(); pushNav(); return; }
+      if (document.getElementById('chat-more-menu').classList.contains('show')) { closeChatMoreMenu(); pushNav(); return; }
       if (document.getElementById('msg-action-menu').classList.contains('show')) { closeMsgActionMenu(); pushNav(); return; }
       if (document.getElementById('private-chat-window').classList.contains('open')) { closeChatSilent(); pushNav(); return; }
       if (document.getElementById('pdf-viewer').classList.contains('active')) { closePDF(); pushNav(); return; }
       if (document.getElementById('sidebar').classList.contains('active')) { closeSidebar(); pushNav(); return; }
 
-      const modals = ['notif-modal', 'settings-modal', 'user-detail-modal', 'users-list-modal', 'uploads-modal', 'admin-form-modal', 'edit-profile-modal'];
+      const modals = ['peer-profile-modal', 'notif-modal', 'settings-modal', 'user-detail-modal', 'users-list-modal', 'uploads-modal', 'admin-form-modal', 'edit-profile-modal'];
       for (const id of modals) {
           const el = document.getElementById(id);
           if (el && el.style.display === 'flex') {
@@ -661,28 +679,23 @@
   });
   window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; };
 
-  // ===== LOCAL CACHE =====
+  // ===== LOCAL CACHE & UNREAD =====
   function getCachedMsgs(roomId) {
       try { const raw = localStorage.getItem(MSG_CACHE_KEY + roomId); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
   }
   function saveCachedMsgs(roomId, msgs) {
       try { localStorage.setItem(MSG_CACHE_KEY + roomId, JSON.stringify(msgs.slice(-500))); } catch(e) {}
   }
-  function getUnreadCount(peer) {
-      try { const raw = localStorage.getItem(UNREAD_KEY + uData?.username + '_' + peer); return raw ? JSON.parse(raw) : 0; } catch(e) { return 0; }
-  }
   function setUnreadCount(peer, count) {
-      unreadMap[peer] = count;
-      try { localStorage.setItem(UNREAD_KEY + uData?.username + '_' + peer, JSON.stringify(count)); updateChatBadge(); } catch(e) {}
+      unreadMap[peer] = Math.max(0, Number(count) || 0);
+      updateChatBadge();
+      renderPeersUI();
   }
   function totalUnread() {
       let total = 0;
-      try {
-          for (let i = 0; i < localStorage.length; i++) {
-              const k = localStorage.key(i);
-              if (k && k.startsWith(UNREAD_KEY + uData?.username + '_')) total += JSON.parse(localStorage.getItem(k) || '0');
-          }
-      } catch(e) {}
+      Object.keys(unreadMap).forEach(k => {
+          total += Number(unreadMap[k] || 0);
+      });
       return total;
   }
   function updateChatBadge() {
@@ -699,32 +712,86 @@
       }
   }
 
-  function isChatNotifOn(peer) {
-      try {
-          const v = localStorage.getItem(CHAT_NOTIF_KEY + uData?.username + '_' + peer);
-          return v === null ? true : v === '1';
-      } catch(e) { return true; }
+  // ===== BLOCK & 3-DOT MENU =====
+  function listenBlockedUsers() {
+      if (!uData || !uData.username) return;
+      onValue(ref(db, `blocked_users/${uData.username}`), snap => {
+          const nextSet = new Set();
+          snap.forEach(c => { if (c.val()) nextSet.add(c.key); });
+          blockedPeers = nextSet;
+          syncBlockMenuLabel();
+      });
   }
-  function setChatNotifOn(peer, on) {
-      try { localStorage.setItem(CHAT_NOTIF_KEY + uData?.username + '_' + peer, on ? '1' : '0'); } catch(e) {}
+
+  function syncBlockMenuLabel() {
+      const lbl = document.getElementById('chat-block-label');
+      if (!lbl || !activePeer) return;
+      lbl.textContent = blockedPeers.has(activePeer) ? 'Unblock User' : 'Block User';
   }
-  window.toggleChatNotif = () => {
+
+  window.openChatMoreMenu = () => {
       if (!activePeer) return;
-      const cur = isChatNotifOn(activePeer);
-      const next = !cur;
-      setChatNotifOn(activePeer, next);
-      if (next) remove(ref(db, `muted_chats/${uData.username}/${activePeer}`)).catch(() => {});
-      else set(ref(db, `muted_chats/${uData.username}/${activePeer}`), true).catch(() => {});
-      updateChatNotifIcon();
+      syncBlockMenuLabel();
+      document.getElementById('chat-more-menu').classList.add('show');
+      pushNav();
   };
-  function updateChatNotifIcon() {
-      const el = document.getElementById('chat-notif-toggle');
-      if (!activePeer) return;
-      const on = isChatNotifOn(activePeer);
-      el.className = 'fa-solid ' + (on ? 'fa-bell' : 'fa-bell-slash');
-      el.classList.toggle('off', !on);
-      el.title = on ? 'Notifications ON — click to turn off' : 'Notifications OFF — click to turn on';
-  }
+
+  window.closeChatMoreMenu = () => {
+      document.getElementById('chat-more-menu').classList.remove('show');
+  };
+
+  window.viewActivePeerProfile = async () => {
+      const peer = activePeer;
+      closeChatMoreMenu();
+      if (!peer) return;
+      const body = document.getElementById('peer-profile-body');
+      body.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Loading profile...</p>';
+      document.getElementById('peer-profile-modal').style.display = 'flex';
+      pushNav();
+      try {
+          if (peer === 'admin') {
+              body.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div class="avatar-circle" style="width:85px; height:85px; font-size:38px; margin:0 auto 12px;">A</div><h3 style="color:var(--text-color);">Admin</h3><p style="color:var(--primary); font-weight:bold;">@admin</p></div><div class="card"><div class="detail-row"><span class="detail-label">Role</span><span class="detail-value">Administrator</span></div></div>`;
+              return;
+          }
+          const uSnap = await get(ref(db, 'usernames/' + peer));
+          if (!uSnap.exists()) {
+              body.innerHTML = `<div class="card" style="text-align:center;"><b>@${escapeHtml(peer)}</b><p style="color:var(--text-muted); margin-top:8px;">Profile details unavailable.</p></div>`;
+              return;
+          }
+          const uid = uSnap.val();
+          const pSnap = await get(ref(db, 'users/' + uid));
+          if (!pSnap.exists()) {
+              body.innerHTML = `<div class="card" style="text-align:center;"><b>@${escapeHtml(peer)}</b><p style="color:var(--text-muted); margin-top:8px;">Profile details unavailable.</p></div>`;
+              return;
+          }
+          const p = pSnap.val();
+          body.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div class="avatar-circle" style="width:85px; height:85px; font-size:38px; margin:0 auto 12px;">${escapeHtml((p.name || peer)[0].toUpperCase())}</div><h3 style="color:var(--text-color);">${escapeHtml(p.name || peer)}</h3><p style="color:var(--primary); font-weight:bold;">@${escapeHtml(p.username || peer)}</p></div><div class="card"><div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(p.class || '-')}</span></div><div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(p.stream || '-')}</span></div><div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(p.medium || '-')}</span></div></div>`;
+      } catch (e) {
+          body.innerHTML = `<p style="color:var(--danger); text-align:center;">${escapeHtml(e.message || 'Failed to load profile')}</p>`;
+      }
+  };
+
+  window.toggleBlockActivePeer = async () => {
+      const peer = activePeer;
+      closeChatMoreMenu();
+      if (!peer || !uData || !uData.username) return;
+      const isBlocked = blockedPeers.has(peer);
+      try {
+          if (isBlocked) {
+              await remove(ref(db, `blocked_users/${uData.username}/${peer}`));
+              blockedPeers.delete(peer);
+              syncBlockMenuLabel();
+              alertMsg("Unblocked", `@${peer} unblocked.`);
+          } else {
+              await set(ref(db, `blocked_users/${uData.username}/${peer}`), true);
+              blockedPeers.add(peer);
+              syncBlockMenuLabel();
+              alertMsg("Blocked", `@${peer} blocked. Ab is user ke messages ka notification nahi aayega.`);
+          }
+      } catch (e) {
+          errHndl(e);
+      }
+  };
 
   // ===== PWA =====
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -764,8 +831,8 @@
           };
           if (username) {
               if (uData && uData.username) {
-                  const muteSnap = await get(ref(db, `muted_chats/${username}/${uData.username}`));
-                  if (muteSnap.exists() && muteSnap.val() === true) return;
+                  const blockSnap = await get(ref(db, `blocked_users/${username}/${uData.username}`));
+                  if (blockSnap.exists() && blockSnap.val() === true) return;
               }
               const subSnap = await get(ref(db, 'onesignal_ids/' + username));
               if (subSnap.exists() && subSnap.val()) {
@@ -813,7 +880,7 @@
   };
 
   function showNotification(title, body, peer) {
-      if (peer && !isChatNotifOn(peer)) return;
+      if (peer && blockedPeers.has(peer)) return;
       const popup = document.getElementById('notif-popup');
       document.getElementById('notif-popup-title').innerText = title;
       document.getElementById('notif-popup-msg').innerText = body;
@@ -1042,6 +1109,7 @@
 
           Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotificationSystem() ]).catch(e => console.error('Data load err:', e));
           initCommunity();
+          listenBlockedUsers();
           renderClassSwitcher();
           usersMenuItem.style.display = isAdmin ? 'flex' : 'none';
           uploadsMenuItem.style.display = isAdmin ? 'flex' : 'none';
@@ -1648,13 +1716,14 @@
           return;
       }
       currentPeersList.forEach(({ peer, room }) => {
-          const unread = unreadMap[peer] !== undefined ? unreadMap[peer] : getUnreadCount(peer);
+          const unread = Number(unreadMap[peer] || 0);
           const circleBadge = unread > 0 ? `<span class="avatar-badge">${unread > 99 ? '99+' : unread}</span>` : '';
           pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(room)}', '${escapeHtml(peer)}')"><div class="avatar-circle">${escapeHtml(peer[0].toUpperCase())}${circleBadge}</div><div style="flex:1;"><b>@${escapeHtml(peer)}</b></div></div>`;
       });
   }
 
   function initCommunity() {
+      if (!uData || !uData.username) return;
       onValue(ref(db, `peers/${uData.username}`), snap => {
           currentPeersList = [];
           snap.forEach(c => {
@@ -1678,11 +1747,10 @@
       activeRoom = roomId; activePeer = peerName;
       document.getElementById('chat-peer-name').innerText = "@" + peerName;
       document.getElementById('private-chat-window').classList.add('open');
+      syncBlockMenuLabel();
       pushNav();
       setUnreadCount(peerName, 0);
-      renderPeersUI();
       cancelReply();
-      updateChatNotifIcon();
       optimisticMsgs[roomId] = optimisticMsgs[roomId] || [];
 
       const flow = document.getElementById('chat-msgs');
@@ -1696,15 +1764,17 @@
           const msgs = [];
           snap.forEach(c => { const m = c.val(); m._key = c.key; msgs.push(m); });
           msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-          const cachedNow = getCachedMsgs(roomId) || [];
-          const cachedKeys = new Set(cachedNow.map(m => m._key));
+          const prevKeys = seenMsgKeysByRoom[roomId] || new Set();
+          const nextKeys = new Set();
           msgs.forEach(m => {
-              if (!cachedKeys.has(m._key) && m.from !== uData.username) {
+              if (m._key) nextKeys.add(m._key);
+              if (prevKeys.size > 0 && !prevKeys.has(m._key) && m.from !== uData.username) {
                   highlightedKeys.add(m._key);
                   setTimeout(() => highlightedKeys.delete(m._key), 3500);
               }
               if (highlightedKeys.has(m._key)) m._isNew = true;
           });
+          seenMsgKeysByRoom[roomId] = nextKeys;
           const serverIds = new Set(msgs.map(m => m._tempId).filter(Boolean));
           const optimistic = (optimisticMsgs[roomId] || []).filter(o => !serverIds.has(o._tempId) && !msgs.some(m => m._tempId === o._tempId));
           const allMsgs = [...msgs, ...optimistic].sort((a, b) => (a.ts || 0) - (b.ts || 0));
@@ -1712,6 +1782,7 @@
           renderMessages(flow, allMsgs, false);
 
           if (activeRoom === roomId) {
+              setUnreadCount(peerName, 0);
               msgs.forEach(m => {
                   if (m.from !== uData.username) {
                       const readBy = m._readBy || [];
@@ -1726,6 +1797,7 @@
   };
 
   window.closeChatSilent = () => {
+      closeChatMoreMenu();
       document.getElementById('private-chat-window').classList.remove('open');
       activeRoom = null; activePeer = null;
       if (chatUnsub) { try { chatUnsub(); } catch(_){} chatUnsub = null; }
@@ -1939,47 +2011,54 @@
       }
   };
 
-  function listenAllChats() {
-      if (!uData) return;
-      chatPeerUnsubs.forEach(u => { try { u(); } catch(_){} });
-      chatPeerUnsubs = [];
-      const peerUnsub = onValue(ref(db, `peers/${uData.username}`), snap => {
-          snap.forEach(c => {
-              const peer = c.key; const room = c.val().room;
-              if (!room) return;
-              const msgUnsub = onValue(ref(db, `messages/${room}`), mSnap => {
-                  if (activeRoom === room) return;
-                  const msgs = [];
-                  mSnap.forEach(m => { const v = m.val(); v._key = m.key; msgs.push(v); });
-                  msgs.sort((a,b) => (a.ts||0) - (b.ts||0));
-                  const cached = getCachedMsgs(room) || [];
-                  const cachedKeys = new Set(cached.map(m => m._key));
-                  msgs.forEach(m => {
-                      if (!cachedKeys.has(m._key) && m.from !== uData.username) {
-                          if (isChatNotifOn(peer)) {
-                              const classInfo = m._senderClass ? ` [${m._senderClass}]` : '';
-                              showNotification('New message from @' + peer + classInfo, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
-                          }
-                      }
-                  });
-                  saveCachedMsgs(room, msgs);
-                  const unreadCount = msgs.filter(m => m.from !== uData.username && !(m._readBy || []).includes(uData.username)).length;
-                  setUnreadCount(peer, unreadCount);
-                  msgs.forEach(m => {
-                      if (m.from !== uData.username) {
-                          const delivered = m._deliveredTo || [];
-                          if (!delivered.includes(uData.username)) {
-                              delivered.push(uData.username);
-                              update(ref(db, `messages/${room}/${m._key}`), { _deliveredTo: delivered }).catch(()=>{});
-                          }
-                      }
-                  });
-                  renderPeersUI();
-              });
-              chatPeerUnsubs.push(msgUnsub);
+  function attachRoomListener(peer, room) {
+      if (!room || chatPeerUnsubs[room]) return;
+      chatPeerUnsubs[room] = onValue(ref(db, `messages/${room}`), mSnap => {
+          const msgs = [];
+          mSnap.forEach(m => { const v = m.val(); v._key = m.key; msgs.push(v); });
+          msgs.sort((a,b) => (a.ts||0) - (b.ts||0));
+          saveCachedMsgs(room, msgs);
+
+          const isBlocked = blockedPeers.has(peer);
+          const prevKeys = seenMsgKeysByRoom[room] || new Set();
+          const nextKeys = new Set();
+          msgs.forEach(m => {
+              if (m._key) nextKeys.add(m._key);
+              if (!isBlocked && activeRoom !== room && prevKeys.size > 0 && !prevKeys.has(m._key) && m.from !== uData.username) {
+                  const classInfo = m._senderClass ? ` [${m._senderClass}]` : '';
+                  showNotification('New message from @' + peer + classInfo, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
+              }
+          });
+          seenMsgKeysByRoom[room] = nextKeys;
+
+          if (activeRoom === room) {
+              setUnreadCount(peer, 0);
+          } else {
+              const unreadCount = isBlocked ? 0 : msgs.filter(m => m.from !== uData.username && !(m._readBy || []).includes(uData.username)).length;
+              setUnreadCount(peer, unreadCount);
+          }
+
+          msgs.forEach(m => {
+              if (m.from !== uData.username) {
+                  const delivered = m._deliveredTo || [];
+                  if (!delivered.includes(uData.username)) {
+                      delivered.push(uData.username);
+                      update(ref(db, `messages/${room}/${m._key}`), { _deliveredTo: delivered }).catch(()=>{});
+                  }
+              }
           });
       });
-      chatPeerUnsubs.push(peerUnsub);
+  }
+
+  function listenAllChats() {
+      if (!uData || !uData.username) return;
+      onValue(ref(db, `peers/${uData.username}`), snap => {
+          snap.forEach(c => {
+              const peer = c.key;
+              const room = c.val() && c.val().room;
+              if (room) attachRoomListener(peer, room);
+          });
+      });
   }
 
   window.openEditProfile = () => {
