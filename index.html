@@ -72,10 +72,12 @@
         .bell-dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; background: var(--danger); border-radius: 50%; display: none; border: 2px solid var(--card-bg); }
 
         .bottom-nav { background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0 15px; border-top: 1px solid var(--border); z-index: 50; flex-shrink: 0; }
-        .nav-item { text-align: center; color: var(--text-muted); cursor: pointer; font-size: 11px; font-weight: 600; width: 60px; transition: 0.3s; position: relative; }
+        .nav-item { text-align: center; color: var(--text-muted); cursor: pointer; font-size: 11px; font-weight: 600; width: 60px; transition: 0.3s; position: relative; padding: 4px 0; }
         .nav-item i { display: block; font-size: 22px; margin-bottom: 4px; }
         .nav-item.active { color: var(--primary); transform: translateY(-3px); }
         .nav-badge { position: absolute; top: -4px; right: 8px; background: var(--danger); color: white; font-size: 9px; padding: 2px 5px; border-radius: 10px; font-weight: bold; display: none; }
+        .nav-item.has-unread { color: var(--warning) !important; background: var(--highlight); border-radius: 12px; }
+        .nav-item.has-unread i { color: var(--danger) !important; }
         .page-content { flex: 1; overflow-y: auto; padding: 15px; display: none; color: var(--text-color); }
         .page-content.active { display: block; animation: slideUp 0.3s; }
 
@@ -247,7 +249,7 @@
       OneSignalDeferred.push(async function(OneSignal) {
         await OneSignal.init({
           appId: "b047b934-1db9-4e95-84f9-fd5c1edced79",
-          safari_web_id: "web.onesignal.auto.1de7b938-6047-48aa-bcdd-0245aac21a82",
+          safari_web_id: "web.onesignal.auto.1de7b938-6047-48aa-bcdd-245aac21a82",
           serviceWorkerPath: "sw.js",
           notifyButton: {
             enable: false,
@@ -538,7 +540,7 @@
   const MAX_FILE_MB = 4;
   const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
   const USER_CACHE_KEY = 'alpha_cached_user_v1';
-  const PUSH_SERVER_URL = "https://script.google.com/macros/s/AKfycbwKYidgaDIQJrgUhNEWP4tqcnQws2f7d6D2IiiheUc_ayZ0SLhsvNsqu0Uo0ieVY4cn9g/exec";
+  const PUSH_SERVER_URL = "https://script.google.com/macros/s/AKfycbyyE0CxuSNLH_JH0vta9usDCz1ebg7O5LW6EdG7-z9msGLDdPx2cUJdUYIdwUygKI0RxQ/exec";
 
   let uData = null;
   let activeRoom = null;
@@ -574,6 +576,7 @@
   let optimisticMsgs = {};
   let notifTimer = null;
   const highlightedKeys = new Set();
+  let currentPeersList = [];
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -682,8 +685,15 @@
   function updateChatBadge() {
       const total = totalUnread();
       const badge = document.getElementById('chat-badge');
-      if (total > 0) { badge.style.display = 'block'; badge.textContent = total > 99 ? '99+' : total; }
-      else badge.style.display = 'none';
+      const chatNav = badge ? badge.closest('.nav-item') : null;
+      if (total > 0) {
+          badge.style.display = 'block';
+          badge.textContent = total > 99 ? '99+' : total;
+          if (chatNav) chatNav.classList.add('has-unread');
+      } else {
+          badge.style.display = 'none';
+          if (chatNav) chatNav.classList.remove('has-unread');
+      }
   }
 
   function isChatNotifOn(peer) {
@@ -1619,18 +1629,29 @@
       }
   };
 
+  function renderPeersUI() {
+      const pDiv = document.getElementById('ui-peers');
+      if (!pDiv) return;
+      pDiv.innerHTML = '';
+      if (currentPeersList.length === 0) {
+          pDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No active chats.</p>';
+          return;
+      }
+      currentPeersList.forEach(({ peer, room }) => {
+          const unread = getUnreadCount(peer);
+          const unreadBadge = unread > 0 ? `<span class="chat-unread-badge">${unread}</span>` : '';
+          pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(room)}', '${escapeHtml(peer)}')"><div class="avatar-circle">${escapeHtml(peer[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(peer)}</b>${unread > 0 ? `<div style="font-size:11px; color:var(--danger); font-weight:bold;">${unread} new message${unread > 1 ? 's' : ''}</div>` : ''}</div>${unreadBadge}</div>`;
+      });
+  }
+
   function initCommunity() {
       onValue(ref(db, `peers/${uData.username}`), snap => {
-          const pDiv = document.getElementById('ui-peers'); pDiv.innerHTML = '';
-          let count = 0;
+          currentPeersList = [];
           snap.forEach(c => {
-              count++;
               let p = c.val();
-              const unread = getUnreadCount(c.key);
-              const unreadBadge = unread > 0 ? `<span class="chat-unread-badge">${unread}</span>` : '';
-              pDiv.innerHTML += `<div class="chat-row ${unread > 0 ? 'unread' : ''}" onclick="openChat('${escapeHtml(p.room)}', '${escapeHtml(c.key)}')"><div class="avatar-circle">${escapeHtml(c.key[0].toUpperCase())}</div><div style="flex:1;"><b>@${escapeHtml(c.key)}</b></div>${unreadBadge}</div>`;
+              if (p && p.room) currentPeersList.push({ peer: c.key, room: p.room });
           });
-          if (count === 0) pDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No active chats.</p>';
+          renderPeersUI();
       });
   }
 
@@ -1649,6 +1670,7 @@
       document.getElementById('private-chat-window').classList.add('open');
       pushNav();
       setUnreadCount(peerName, 0);
+      renderPeersUI();
       cancelReply();
       updateChatNotifIcon();
       optimisticMsgs[roomId] = optimisticMsgs[roomId] || [];
@@ -1942,7 +1964,7 @@
                           }
                       }
                   });
-                  initCommunity();
+                  renderPeersUI();
               });
               chatPeerUnsubs.push(msgUnsub);
           });
