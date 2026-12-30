@@ -120,6 +120,7 @@
         .bubble img, .bubble video { width: 100%; max-width: 220px; border-radius: 10px; margin-top: 5px; cursor: pointer; }
         .sent-wrap .bubble { background: var(--primary); color: white; border-bottom-right-radius: 2px; }
         .recv-wrap .bubble { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+        .recv-wrap .bubble.new-msg { background: var(--highlight) !important; border: 2px solid var(--warning) !important; }
         .chat-input-bar { background: var(--card-bg); padding: 8px 12px; display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--border); flex-shrink: 0; position: relative; }
         .chat-input-bar input, .chat-input-bar textarea { background: var(--input-bg); color: var(--text-color); margin: 0; }
 
@@ -572,6 +573,7 @@
   let chatPeerUnsubs = [];
   let optimisticMsgs = {};
   let notifTimer = null;
+  const highlightedKeys = new Set();
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -745,7 +747,12 @@
               contents: { en: message || "" }
           };
           if (username) {
-              payload.include_aliases = { external_id: [username] };
+              const subSnap = await get(ref(db, 'onesignal_ids/' + username));
+              if (subSnap.exists() && subSnap.val()) {
+                  payload.include_subscription_ids = [subSnap.val()];
+              } else {
+                  payload.include_aliases = { external_id: [username] };
+              }
           } else if (targetClass && targetClass !== "all") {
               payload.filters = [{ field: "tag", key: "class", relation: "=", value: targetClass }];
           } else {
@@ -1000,8 +1007,12 @@
               if (data && data.username) {
                   await OneSignal.login(data.username);
                   if (data.class) OneSignal.User.addTag("class", data.class);
-                  await OneSignal.Notifications.requestPermission();
-                  await OneSignal.User.PushSubscription.optIn();
+                  const saveSubId = () => {
+                      const subId = OneSignal.User.PushSubscription.id;
+                      if (subId) set(ref(db, 'onesignal_ids/' + data.username), subId).catch(() => {});
+                  };
+                  saveSubId();
+                  OneSignal.User.PushSubscription.addEventListener("change", saveSubId);
               }
           });
 
@@ -1652,7 +1663,11 @@
           const cachedNow = getCachedMsgs(roomId) || [];
           const cachedKeys = new Set(cachedNow.map(m => m._key));
           msgs.forEach(m => {
-              if (!cachedKeys.has(m._key) && m.from !== uData.username) m._isNew = true;
+              if (!cachedKeys.has(m._key) && m.from !== uData.username) {
+                  highlightedKeys.add(m._key);
+                  setTimeout(() => highlightedKeys.delete(m._key), 3500);
+              }
+              if (highlightedKeys.has(m._key)) m._isNew = true;
           });
           const serverIds = new Set(msgs.map(m => m._tempId).filter(Boolean));
           const optimistic = (optimisticMsgs[roomId] || []).filter(o => !serverIds.has(o._tempId) && !msgs.some(m => m._tempId === o._tempId));
