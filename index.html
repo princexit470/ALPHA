@@ -294,7 +294,7 @@
     <div id="chat-more-menu" onclick="closeChatMoreMenu()">
         <div class="chat-more-box" onclick="event.stopPropagation()">
             <div class="chat-more-item" onclick="viewActivePeerProfile()"><i class="fa-solid fa-user"></i> View Profile</div>
-            <div class="chat-more-item danger" id="chat-block-menu-item" onclick="toggleBlockActivePeer()"><i class="fa-solid fa-ban"></i> <span id="chat-block-label">Block User</span></div>
+            <div class="chat-more-item danger" id="chat-block-menu-item" onclick="toggleBlockActivePeer()"><i class="fa-solid fa-volume-xmark"></i> <span id="chat-block-label">Mute User</span></div>
         </div>
     </div>
 
@@ -596,6 +596,7 @@
   let unreadMap = {};
   let blockedPeers = new Set();
   let seenMsgKeysByRoom = {};
+  let peersListUnsub = null;
 
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
@@ -687,7 +688,9 @@
       try { localStorage.setItem(MSG_CACHE_KEY + roomId, JSON.stringify(msgs.slice(-500))); } catch(e) {}
   }
   function setUnreadCount(peer, count) {
-      unreadMap[peer] = Math.max(0, Number(count) || 0);
+      const nextCount = Math.max(0, Number(count) || 0);
+      if (unreadMap[peer] === nextCount) return;
+      unreadMap[peer] = nextCount;
       updateChatBadge();
       renderPeersUI();
   }
@@ -712,7 +715,7 @@
       }
   }
 
-  // ===== BLOCK & 3-DOT MENU =====
+  // ===== MUTE & 3-DOT MENU =====
   function listenBlockedUsers() {
       if (!uData || !uData.username) return;
       onValue(ref(db, `blocked_users/${uData.username}`), snap => {
@@ -726,7 +729,7 @@
   function syncBlockMenuLabel() {
       const lbl = document.getElementById('chat-block-label');
       if (!lbl || !activePeer) return;
-      lbl.textContent = blockedPeers.has(activePeer) ? 'Unblock User' : 'Block User';
+      lbl.textContent = blockedPeers.has(activePeer) ? 'Unmute User' : 'Mute User';
   }
 
   window.openChatMoreMenu = () => {
@@ -781,12 +784,12 @@
               await remove(ref(db, `blocked_users/${uData.username}/${peer}`));
               blockedPeers.delete(peer);
               syncBlockMenuLabel();
-              alertMsg("Unblocked", `@${peer} unblocked.`);
+              alertMsg("Unmuted", `@${peer} unmuted.`);
           } else {
               await set(ref(db, `blocked_users/${uData.username}/${peer}`), true);
               blockedPeers.add(peer);
               syncBlockMenuLabel();
-              alertMsg("Blocked", `@${peer} blocked. Ab is user ke messages ka notification nahi aayega.`);
+              alertMsg("Muted", `@${peer} muted. Ab is user ke messages ka notification nahi aayega.`);
           }
       } catch (e) {
           errHndl(e);
@@ -1340,7 +1343,7 @@
       const u = userSnap.val();
       const pending = (u.feeTotal || 0) - (u.feePaid || 0);
       const body = document.getElementById('user-detail-body');
-      body.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div class="avatar-circle" style="width:80px; height:80px; font-size:36px; margin:0 auto 10px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><h3 style="color:var(--text-color);">${escapeHtml(u.name)}</h3><p style="color:var(--primary); font-weight:bold;">@${escapeHtml(u.username)}</p></div><div class="card"><div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${escapeHtml(u.email || '-')}</span></div><div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(u.class || '-')}</span></div><div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(u.stream || '-')}</span></div><div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(u.medium || '-')}</span></div><div class="detail-row"><span class="detail-label">Fee Total</span><span class="detail-value">₹${u.feeTotal || 0}</span></div><div class="detail-row"><span class="detail-label">Fee Paid</span><span class="detail-value">₹${u.feePaid || 0}</span></div><div class="detail-row"><span class="detail-label">Pending</span><span class="detail-value" style="color:${pending > 0 ? 'var(--danger)' : 'var(--success)'};">₹${pending}</span></div></div><h4 style="margin:15px 0 10px; color:var(--primary);">Update Fee</h4><div class="card"><label class="form-label">Total Fee (₹)</label><input type="number" id="fee-total" value="${u.feeTotal || 0}"><label class="form-label">Paid Fee (₹)</label><input type="number" id="fee-paid" value="${u.feePaid || 0}"><button class="btn" onclick="updateUserFee('${escapeHtml(uid)}')">Save Fee</button></div><h4 style="margin:15px 0 10px; color:var(--primary);">Send Notification</h4><div class="card"><label class="form-label">Title</label><input type="text" id="user-notif-title" placeholder="Notification Title"><label class="form-label">Message</label><textarea id="user-notif-msg" placeholder="Message..." style="height:70px;"></textarea><button class="btn" onclick="sendUserNotification('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Send Notification</button>${pending > 0 ? `<button class="btn-warning" style="width:100%; margin-top:10px;" onclick="sendFeeReminder('${escapeHtml(uid)}', '${escapeHtml(u.username)}', ${pending})">Send Fee Reminder (₹${pending} due)</button>` : ''}</div><button class="btn-danger" style="width:100%; margin-top:10px;" onclick="blockUser('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Block User</button>`;
+      body.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div class="avatar-circle" style="width:80px; height:80px; font-size:36px; margin:0 auto 10px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><h3 style="color:var(--text-color);">${escapeHtml(u.name)}</h3><p style="color:var(--primary); font-weight:bold;">@${escapeHtml(u.username)}</p></div><div class="card"><div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">${escapeHtml(u.email || '-')}</span></div><div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(u.class || '-')}</span></div><div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(u.stream || '-')}</span></div><div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(u.medium || '-')}</span></div><div class="detail-row"><span class="detail-label">Fee Total</span><span class="detail-value">₹${u.feeTotal || 0}</span></div><div class="detail-row"><span class="detail-label">Fee Paid</span><span class="detail-value">₹${u.feePaid || 0}</span></div><div class="detail-row"><span class="detail-label">Pending</span><span class="detail-value" style="color:${pending > 0 ? 'var(--danger)' : 'var(--success)'};">₹${pending}</span></div></div><h4 style="margin:15px 0 10px; color:var(--primary);">Update Fee</h4><div class="card"><label class="form-label">Total Fee (₹)</label><input type="number" id="fee-total" value="${u.feeTotal || 0}"><label class="form-label">Paid Fee (₹)</label><input type="number" id="fee-paid" value="${u.feePaid || 0}"><button class="btn" onclick="updateUserFee('${escapeHtml(uid)}')">Save Fee</button></div><h4 style="margin:15px 0 10px; color:var(--primary);">Send Notification</h4><div class="card"><label class="form-label">Title</label><input type="text" id="user-notif-title" placeholder="Notification Title"><label class="form-label">Message</label><textarea id="user-notif-msg" placeholder="Message..." style="height:70px;"></textarea><button class="btn" onclick="sendUserNotification('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Send Notification</button>${pending > 0 ? `<button class="btn-warning" style="width:100%; margin-top:10px;" onclick="sendFeeReminder('${escapeHtml(uid)}', '${escapeHtml(u.username)}', ${pending})">Send Fee Reminder (₹${pending} due)</button>` : ''}</div><button class="btn-danger" style="width:100%; margin-top:10px;" onclick="blockUser('${escapeHtml(uid)}', '${escapeHtml(u.username)}')">Mute User</button>`;
       document.getElementById('user-detail-modal').style.display = 'flex';
       pushNav();
   };
@@ -1374,8 +1377,8 @@
   };
 
   window.blockUser = async (uid, username) => {
-      if (!confirm(`Block @${username}?`)) return;
-      try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Blocked", "@" + username + " blocked."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
+      if (!confirm(`Mute @${username}?`)) return;
+      try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Muted", "@" + username + " muted."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
   };
 
   window.sendAdminNotification = async () => {
@@ -1724,11 +1727,15 @@
 
   function initCommunity() {
       if (!uData || !uData.username) return;
-      onValue(ref(db, `peers/${uData.username}`), snap => {
+      if (peersListUnsub) { try { peersListUnsub(); } catch(_){} peersListUnsub = null; }
+      peersListUnsub = onValue(ref(db, `peers/${uData.username}`), snap => {
           currentPeersList = [];
           snap.forEach(c => {
               let p = c.val();
-              if (p && p.room) currentPeersList.push({ peer: c.key, room: p.room });
+              if (p && p.room) {
+                  currentPeersList.push({ peer: c.key, room: p.room });
+                  attachRoomListener(c.key, p.room);
+              }
           });
           renderPeersUI();
       });
@@ -1797,10 +1804,12 @@
   };
 
   window.closeChatSilent = () => {
+      const closedPeer = activePeer;
       closeChatMoreMenu();
       document.getElementById('private-chat-window').classList.remove('open');
       activeRoom = null; activePeer = null;
       if (chatUnsub) { try { chatUnsub(); } catch(_){} chatUnsub = null; }
+      if (closedPeer) setUnreadCount(closedPeer, 0);
   };
   window.closeChat = () => { closeChatSilent(); };
 
@@ -2022,9 +2031,12 @@
           const isBlocked = blockedPeers.has(peer);
           const prevKeys = seenMsgKeysByRoom[room] || new Set();
           const nextKeys = new Set();
+          let newlyArrivedCount = 0;
+
           msgs.forEach(m => {
               if (m._key) nextKeys.add(m._key);
               if (!isBlocked && activeRoom !== room && prevKeys.size > 0 && !prevKeys.has(m._key) && m.from !== uData.username) {
+                  newlyArrivedCount++;
                   const classInfo = m._senderClass ? ` [${m._senderClass}]` : '';
                   showNotification('New message from @' + peer + classInfo, m.type === 'file' ? '📎 ' + (m.fileName || 'File') : (m.data || '').slice(0, 50), peer);
               }
@@ -2033,9 +2045,8 @@
 
           if (activeRoom === room) {
               setUnreadCount(peer, 0);
-          } else {
-              const unreadCount = isBlocked ? 0 : msgs.filter(m => m.from !== uData.username && !(m._readBy || []).includes(uData.username)).length;
-              setUnreadCount(peer, unreadCount);
+          } else if (!isBlocked && newlyArrivedCount > 0) {
+              setUnreadCount(peer, Number(unreadMap[peer] || 0) + newlyArrivedCount);
           }
 
           msgs.forEach(m => {
@@ -2052,13 +2063,7 @@
 
   function listenAllChats() {
       if (!uData || !uData.username) return;
-      onValue(ref(db, `peers/${uData.username}`), snap => {
-          snap.forEach(c => {
-              const peer = c.key;
-              const room = c.val() && c.val().room;
-              if (room) attachRoomListener(peer, room);
-          });
-      });
+      initCommunity();
   }
 
   window.openEditProfile = () => {
