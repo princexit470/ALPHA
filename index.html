@@ -607,6 +607,7 @@
       if (cachedUser && cachedUser.username) {
           isAdmin = !!cachedUser.isAdmin;
           uData = cachedUser;
+          if (cachedUser.class) currentClass = cachedUser.class;
           initApp(cachedUser);
       }
   } catch(e) {}
@@ -835,7 +836,7 @@
       const subId = OneSignal.User && OneSignal.User.PushSubscription ? OneSignal.User.PushSubscription.id : null;
       if (isAllowed && subId) {
           set(ref(db, 'onesignal_ids/' + username), subId).catch(() => {});
-      } else if (!isAllowed) {
+      } else {
           remove(ref(db, 'onesignal_ids/' + username)).catch(() => {});
       }
   }
@@ -882,8 +883,13 @@
           }
       } catch (e) {
           console.error("Push error:", e);
-          alertMsg("Push Error", e.message);
       }
+  }
+
+  async function notifyContentUpdate(targetClass, title, msg) {
+      const cls = targetClass || 'all';
+      await push(ref(db, 'notifications'), { title, msg, targetClass: cls, ts: Date.now() });
+      await sendOneSignalPush({ targetClass: cls, title, message: msg });
   }
 
   let audioCtx = null;
@@ -1006,13 +1012,21 @@
           const isAdminUser = (user.email || '').toLowerCase() === (CFG.ADMIN_EMAIL || '').toLowerCase();
           isAdmin = isAdminUser;
           if (isAdminUser) {
-              uData = { name: 'Admin', username: 'admin', class: '12th', stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
+              let savedAdminClass = '9th';
+              try {
+                  const clsSnap = await get(ref(db, `admin_class/${user.uid}`));
+                  if (clsSnap.exists() && clsSnap.val()) savedAdminClass = clsSnap.val();
+              } catch (_) {}
+              uData = { name: 'Admin', username: 'admin', class: savedAdminClass, stream: 'Science (PCM)', medium: 'English', email: user.email, uid: user.uid, isAdmin: true };
+              currentClass = savedAdminClass;
               localStorage.setItem(USER_CACHE_KEY, JSON.stringify(uData));
               initApp(uData);
+              populateProfileUI();
           } else {
               const snap = await dbWithTimeout(get(ref(db, 'users/' + user.uid)));
               if (snap.exists()) {
                   uData = snap.val();
+                  if (uData.class) currentClass = uData.class;
                   localStorage.setItem(USER_CACHE_KEY, JSON.stringify(uData));
                   initApp(uData);
                   populateProfileUI();
@@ -1111,7 +1125,7 @@
       appInitialized = true;
       try {
           uData = data;
-          currentClass = isAdmin ? '9th' : (data.class || '9th');
+          currentClass = isAdmin ? (data.class || '9th') : (data.class || '9th');
           document.getElementById('auth-screen').style.display = 'none';
           document.getElementById('main-app').style.display = 'flex';
           document.getElementById('splash-screen').style.display = 'none';
@@ -1168,6 +1182,13 @@
       document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('note')">＋ Note</button> <button class="admin-edit-btn" onclick="openAdminForm('pdf')">＋ PDF</button>`;
   }
 
+  function getClassOptionsHtml(defaultCls) {
+      const activeCls = defaultCls || currentClass || '9th';
+      return ['9th', '10th', '11th', '12th', 'Dropper']
+          .map(c => `<option value="${c}" ${c === activeCls ? 'selected' : ''}>${c}</option>`)
+          .join('');
+  }
+
   // ===== ADMIN FORM =====
   window.openAdminForm = (type) => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
@@ -1177,7 +1198,7 @@
       const titles = { banner: 'Add Banner', topper: 'Add Topper', batch: 'Add Live Class', note: 'Add Note', pdf: 'Add PDF' };
       titleEl.innerText = titles[type] || 'Add';
       let formHtml = '';
-      const classOptions = `<option>9th</option><option>10th</option><option>11th</option><option>12th</option><option>Dropper</option>`;
+      const classOptions = getClassOptionsHtml(currentClass);
       if (type === 'banner') {
           formHtml = `<label class="form-label">Banner Title</label><input type="text" id="f-banner-title" placeholder="Title"><label class="form-label">Subtitle</label><input type="text" id="f-banner-sub" placeholder="Subtitle"><label class="form-label">Image File (upload)</label><div class="file-upload-box">📁 Select Image <input type="file" id="f-banner-file" accept="image/*"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">Image URL</label><input type="text" id="f-banner-url" placeholder="https://..."><label class="form-label">Target Class</label><select id="f-banner-class"><option value="all">All Classes</option>${classOptions}</select><button class="btn" onclick="submitAdminForm('banner')">Add Banner</button>`;
       } else if (type === 'topper') {
@@ -1257,13 +1278,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'Banner', meta, async (uploadedUrl) => {
                       await push(ref(db, 'banners'), { ...meta, url: uploadedUrl, ts: Date.now() });
-                      await sendOneSignalPush({ targetClass, title: 'New Banner: ' + title, message: sub || title });
+                      await notifyContentUpdate(targetClass, 'New Banner: ' + title, sub || title);
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'banners'), { ...meta, url, ts: Date.now() });
-              await sendOneSignalPush({ targetClass, title: 'New Banner: ' + title, message: sub || title });
+              await notifyContentUpdate(targetClass, 'New Banner: ' + title, sub || title);
           } else if (type === 'topper') {
               const name = document.getElementById('f-top-name').value.trim();
               const score = document.getElementById('f-top-score').value.trim();
@@ -1277,11 +1298,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'Topper', meta, async (uploadedUrl) => {
                       await push(ref(db, 'toppers'), { ...meta, url: uploadedUrl, ts: Date.now() });
+                      await notifyContentUpdate(targetClass, 'Wall of Fame: ' + name, score ? (name + ' (' + score + ')') : name);
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "Photo or URL required.");
               await push(ref(db, 'toppers'), { ...meta, url, ts: Date.now() });
+              await notifyContentUpdate(targetClass, 'Wall of Fame: ' + name, score ? (name + ' (' + score + ')') : name);
           } else if (type === 'batch') {
               const time = document.getElementById('f-batch-time').value.trim();
               const sub = document.getElementById('f-batch-sub').value.trim();
@@ -1289,7 +1312,7 @@
               const cls = document.getElementById('f-batch-class').value;
               if (!time || !sub) return alertMsg("Error", "Time & Subject required.");
               await push(ref(db, 'batches'), { time, sub, link, class: cls, ts: Date.now() });
-              await sendOneSignalPush({ targetClass: cls, title: 'New Live Class: ' + sub, message: 'Time: ' + time });
+              await notifyContentUpdate(cls, 'New Live Class: ' + sub, 'Time: ' + time);
           } else if (type === 'note') {
               const title = document.getElementById('f-note-title').value.trim();
               const sub = document.getElementById('f-note-sub').value;
@@ -1303,13 +1326,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'Note', meta, async (uploadedUrl) => {
                       await push(ref(db, 'notes'), { ...meta, url: uploadedUrl, ts: Date.now() });
-                      await sendOneSignalPush({ targetClass: cls, title: 'New Update (' + sub + ')', message: title });
+                      await notifyContentUpdate(cls, 'New Note (' + sub + ')', title);
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'notes'), { ...meta, url, ts: Date.now() });
-              await sendOneSignalPush({ targetClass: cls, title: 'New Update (' + sub + ')', message: title });
+              await notifyContentUpdate(cls, 'New Note (' + sub + ')', title);
           } else if (type === 'pdf') {
               const title = document.getElementById('f-pdf-title').value.trim();
               const folder = document.getElementById('f-pdf-folder').value.trim() || 'General';
@@ -1323,13 +1346,13 @@
                   const f = fileEl.files[0]; closeAdminForm();
                   startBackgroundUpload(f, 'PDF', meta, async (uploadedUrl) => {
                       await push(ref(db, 'supabase_pdfs'), { ...meta, url: uploadedUrl, ts: Date.now(), uploadedBy: auth.currentUser.email });
-                      await sendOneSignalPush({ targetClass: cls, title: 'New PDF: ' + title, message: folder });
+                      await notifyContentUpdate(cls, 'New PDF: ' + title, folder);
                   });
                   return;
               }
               if (!url) return alertMsg("Error", "File or URL required.");
               await push(ref(db, 'supabase_pdfs'), { ...meta, url, ts: Date.now(), uploadedBy: auth.currentUser.email });
-              await sendOneSignalPush({ targetClass: cls, title: 'New PDF: ' + title, message: folder });
+              await notifyContentUpdate(cls, 'New PDF: ' + title, folder);
           }
           closeAdminForm();
           alertMsg("Success", "Added successfully!");
@@ -1439,7 +1462,7 @@
       document.getElementById('prof-name').innerText = uData.name;
       document.getElementById('prof-user').innerText = "@" + uData.username;
       document.getElementById('prof-av').innerText = (uData.name || 'U')[0].toUpperCase();
-      document.getElementById('prof-class').innerText = uData.class;
+      document.getElementById('prof-class').innerText = isAdmin ? currentClass : (uData.class || '-');
       document.getElementById('prof-stream').innerText = uData.stream;
       document.getElementById('prof-medium').innerText = uData.medium;
   }
@@ -1452,7 +1475,17 @@
           if (isAdmin) {
               chip.className = 'class-chip' + (cls === currentClass ? ' active' : '');
               chip.textContent = cls;
-              chip.onclick = () => { currentClass = cls; renderClassSwitcher(); refreshForClass(); };
+              chip.onclick = () => {
+                  currentClass = cls;
+                  if (uData) {
+                      uData.class = cls;
+                      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(uData));
+                      if (uData.uid) set(ref(db, `admin_class/${uData.uid}`), cls).catch(() => {});
+                  }
+                  populateProfileUI();
+                  renderClassSwitcher();
+                  refreshForClass();
+              };
           } else {
               const isOwn = cls === currentClass;
               chip.className = 'class-chip' + (isOwn ? ' active' : ' locked');
@@ -1469,6 +1502,7 @@
           const sl = document.getElementById('ui-banners'); sl.innerHTML = '';
           snap.forEach(c => {
               let b = c.val();
+              if (!b) return;
               if (b.class && b.class !== 'all' && b.class !== currentClass) return;
               const delBtn = isAdmin ? `<button class="banner-del-btn" onclick="event.stopPropagation(); deleteItem('banners/${c.key}')">🗑</button>` : '';
               sl.innerHTML += `<div class="slide" style="background-image:url('${escapeHtml(b.url)}')">${delBtn}<h2>${escapeHtml(b.title)}</h2><p>${escapeHtml(b.sub)}</p></div>`;
@@ -1490,6 +1524,7 @@
           const d = document.getElementById('ui-toppers'); d.innerHTML = '';
           snap.forEach(c => {
               let t = c.val();
+              if (!t) return;
               if (t.class && t.class !== 'all' && t.class !== currentClass) return;
               const delBtn = isAdmin ? `<button class="topper-del-btn" onclick="event.stopPropagation(); deleteItem('toppers/${c.key}')">✕</button>` : '';
               d.innerHTML += `<div class="topper-box">${delBtn}<img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`;
@@ -1503,6 +1538,7 @@
           let first = null; let firstKey = null;
           snap.forEach(c => {
               let b = c.val();
+              if (!b) return;
               if (b.class && b.class !== currentClass) return;
               if (!first) { first = b; firstKey = c.key; }
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('batches/${c.key}')">Del</button>` : '';
@@ -1519,6 +1555,7 @@
           const d = document.getElementById('ui-notes'); d.innerHTML = '';
           snap.forEach(c => {
               let n = c.val();
+              if (!n) return;
               if (n.class && n.class !== currentClass) return;
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${c.key}')">Del</button>` : '';
               d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div>${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:22px; margin-left:8px;"></i></div>`;
@@ -1532,6 +1569,7 @@
           let count = 0;
           snap.forEach(c => {
               let p = c.val();
+              if (!p) return;
               if (p.class && p.class !== currentClass) return;
               count++;
               const title = p.title || 'Untitled'; const sub = p.folder || 'General';
@@ -2103,26 +2141,35 @@
   }
 
   window.openEditProfile = () => {
-      if (!uData || isAdmin) return alertMsg("Info", "Admin profile can't be edited.");
-      document.getElementById('ed-name').value = uData.name;
-      document.getElementById('ed-user').value = uData.username;
-      document.getElementById('ed-class').value = uData.class;
-      document.getElementById('ed-stream').value = uData.stream;
-      document.getElementById('ed-medium').value = uData.medium;
+      if (!uData) return;
+      document.getElementById('ed-name').value = uData.name || '';
+      document.getElementById('ed-user').value = uData.username || '';
+      document.getElementById('ed-class').value = currentClass || uData.class || '9th';
+      document.getElementById('ed-stream').value = uData.stream || 'Science (PCM)';
+      document.getElementById('ed-medium').value = uData.medium || 'English';
       document.getElementById('edit-profile-modal').style.display = 'flex';
       pushNav(); closeSidebar();
   };
   window.updateProfile = async () => {
-      if (!uData.uid || isAdmin) return alertMsg("Error", "Admin profile can't be edited.");
-      uData.name = document.getElementById('ed-name').value;
-      uData.class = document.getElementById('ed-class').value;
+      if (!uData || !uData.uid) return alertMsg("Error", "User session not found.");
+      const selectedClass = document.getElementById('ed-class').value || '9th';
+      uData.name = document.getElementById('ed-name').value.trim() || uData.name;
+      uData.class = selectedClass;
       uData.stream = document.getElementById('ed-stream').value;
       uData.medium = document.getElementById('ed-medium').value;
+      currentClass = selectedClass;
       try {
-          await update(ref(db, 'users/' + auth.currentUser.uid), { name: uData.name, class: uData.class, stream: uData.stream, medium: uData.medium });
+          if (!isAdmin) {
+              await update(ref(db, 'users/' + uData.uid), { name: uData.name, class: uData.class, stream: uData.stream, medium: uData.medium });
+          } else {
+              await set(ref(db, `admin_class/${uData.uid}`), selectedClass).catch(() => {});
+          }
           localStorage.setItem(USER_CACHE_KEY, JSON.stringify(uData));
-          closeModal('edit-profile-modal'); populateProfileUI();
-          alertMsg("Success", "Profile Updated!");
+          closeModal('edit-profile-modal');
+          populateProfileUI();
+          renderClassSwitcher();
+          refreshForClass();
+          alertMsg("Success", `Class set to ${selectedClass}!`);
       } catch(e) { errHndl(e); }
   };
 
