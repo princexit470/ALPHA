@@ -207,7 +207,7 @@
         .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #334155; border-top-color: #38bdf8; animation: spin 0.8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        .pdf-item { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer; position: relative; }
+        .pdf-item { display: flex; align-items: center; gap: 10px; padding: 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; cursor: pointer; position: relative; }
         .pdf-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; flex-shrink: 0; }
         .pdf-info { flex: 1; min-width: 0; }
         .pdf-title { font-weight: 600; font-size: 14px; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -215,6 +215,7 @@
 
         .dl-save-btn { background: rgba(78,84,200,0.12); color: var(--primary); border: 1px solid var(--primary); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; flex-shrink: 0; }
         .dl-save-btn.saved { background: rgba(39,174,96,0.15); color: var(--success); border-color: var(--success); }
+        .edit-mini { background: rgba(78,84,200,0.14); color: var(--primary); border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: bold; flex-shrink: 0; }
         .notes-breadcrumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
         .notes-back-chip { background: var(--card-bg); border: 1px solid var(--border); color: var(--primary); padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
         .notes-cat-heading { margin: 14px 0 8px; font-size: 13px; color: var(--primary); font-weight: bold; display: flex; align-items: center; gap: 6px; }
@@ -243,7 +244,7 @@
         .upload-bar-fill.done { background: var(--success); }
         .upload-bar-fill.fail { background: var(--danger); }
 
-        .del-mini { background: rgba(255,71,87,0.12); color: var(--danger); border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .del-mini { background: rgba(255,71,87,0.12); color: var(--danger); border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: bold; flex-shrink: 0; }
         .install-hidden { display: none !important; }
 
         #file-preview-modal { position: fixed; inset: 0; z-index: 100002; background: rgba(0,0,0,0.92); display: none; align-items: center; justify-content: center; flex-direction: column; }
@@ -453,7 +454,7 @@
             <div class="menu-item" onclick="toggleDarkMode()"><i class="fa-solid fa-moon"></i> Day & Night Mode</div>
             <div class="menu-item" id="install-menu-item" onclick="installPWA()"><i class="fa-solid fa-mobile-screen-button"></i> Install App</div>
             <div class="menu-item" id="uploads-menu-item" onclick="openUploadsModal()" style="display:none;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Status <span class="menu-badge" id="uploads-badge" style="display:none;">0</span></div>
-            <div class="menu-item" id="users-menu-item" onclick="openUsersList()"><i class="fa-solid fa-users"></i> All Users</div>
+            <div class="menu-item" id="users-menu-item" onclick="openUsersList()" style="display:none;"><i class="fa-solid fa-users"></i> All Users</div>
             <div class="menu-item" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> Settings</div>
             <div class="menu-item" style="color:var(--danger); margin-top:20px;" onclick="logout()"><i class="fa-solid fa-power-off"></i> Logout</div>
         </div>
@@ -558,10 +559,15 @@
   import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getDatabase, ref, set, get, push, remove, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-  const CFG = window.ALPHA_CONFIG;
+  const CFG = window.ALPHA_CONFIG || {};
   const app = initializeApp(CFG.FIREBASE_CONFIG);
   const auth = getAuth(app);
   const db = getDatabase(app);
+
+  // Supabase Storage Config from config.js (PDFs -> Supabase bucket, Photos/Videos -> Cloudinary)
+  const SUPABASE_URL = (CFG.SUPABASE_URL || "").replace(/\/+$/, "");
+  const SUPABASE_ANON_KEY = CFG.SUPABASE_ANON_KEY || "";
+  const SUPABASE_PDF_BUCKET = CFG.SUPABASE_BUCKET || "Alpha pdf";
 
   const MAX_FILE_MB = 4;
   const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
@@ -640,7 +646,6 @@
           if (cachedUser.class) currentClass = cachedUser.class;
           initApp(cachedUser);
       } else if (!navigator.onLine) {
-          // Allow offline home + menu access even without cached session
           const fallbackUser = { name: 'Student', username: 'offline', class: '9th', stream: '-', medium: '-' };
           uData = fallbackUser;
           initApp(fallbackUser);
@@ -665,19 +670,26 @@
       document.getElementById(id).classList.add('active');
   };
 
-  // ===== BACK BUTTON =====
-  let backTrapReady = false;
+  // ===== BACK BUTTON FIX =====
   function pushNav(state = { alpha: true }) {
       try { history.pushState(state, '', location.href); } catch(e) {}
   }
-  document.addEventListener('pointerdown', () => {
-      if (!backTrapReady) {
-          backTrapReady = true;
-          pushNav({ base: true });
-      }
-  }, { once: true });
+  function initBackTrap() {
+      try {
+          if (!history.state || !history.state.alphaBase) {
+              history.replaceState({ alphaBase: true }, '', location.href);
+              history.pushState({ alpha: true }, '', location.href);
+          }
+      } catch(e) {}
+  }
+  initBackTrap();
 
   window.addEventListener('popstate', () => {
+      if (document.getElementById('sys-alert').style.display === 'flex') {
+          document.getElementById('sys-alert').style.display = 'none';
+          pushNav();
+          return;
+      }
       if (document.getElementById('file-preview-modal').classList.contains('show')) { closeFilePreview(); pushNav(); return; }
       if (document.getElementById('chat-more-menu').classList.contains('show')) { closeChatMoreMenu(); pushNav(); return; }
       if (document.getElementById('msg-action-menu').classList.contains('show')) { closeMsgActionMenu(); pushNav(); return; }
@@ -722,6 +734,84 @@
       pushNav();
   });
   window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; };
+
+  // ===== SUPABASE STORAGE HELPERS (PDFs ONLY) =====
+  function sanitizeStorageName(name) {
+      return (name || 'file.pdf').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+  }
+
+  function encodeBucketObjectPath(objectPath) {
+      return objectPath.split('/').filter(Boolean).map(seg => encodeURIComponent(seg)).join('/');
+  }
+
+  function extractSupabaseStoragePath(url) {
+      if (!url || typeof url !== 'string') return '';
+      const encodedBucket = encodeURIComponent(SUPABASE_PDF_BUCKET);
+      const markers = [
+          `/storage/v1/object/public/${encodedBucket}/`,
+          `/storage/v1/object/public/${SUPABASE_PDF_BUCKET}/`
+      ];
+      for (const marker of markers) {
+          const idx = url.indexOf(marker);
+          if (idx !== -1) {
+              return decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
+          }
+      }
+      return '';
+  }
+
+  function uploadPdfToSupabase(file, folderPath, onProgress) {
+      return new Promise((resolve, reject) => {
+          if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_PDF_BUCKET) {
+              return reject(new Error('err'));
+          }
+          const cleanFolder = (folderPath || 'general').replace(/[^a-zA-Z0-9/_-]/g, '_').replace(/^\/+|\/+$/g, '');
+          const objectPath = `${cleanFolder}/${Date.now()}_${sanitizeStorageName(file.name)}`;
+          const encodedBucket = encodeURIComponent(SUPABASE_PDF_BUCKET);
+          const encodedPath = encodeBucketObjectPath(objectPath);
+          const endpoint = `${SUPABASE_URL}/storage/v1/object/${encodedBucket}/${encodedPath}`;
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', endpoint, true);
+          xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+          xhr.setRequestHeader('Authorization', `Bearer ${SUPABASE_ANON_KEY}`);
+          xhr.setRequestHeader('x-upsert', 'true');
+          xhr.setRequestHeader('Content-Type', file.type || 'application/pdf');
+          xhr.upload.onprogress = (e) => {
+              if (e.lengthComputable && onProgress) {
+                  onProgress(Math.round((e.loaded / e.total) * 100));
+              }
+          };
+          xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                  const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${encodedBucket}/${encodedPath}`;
+                  resolve({ url: publicUrl, storagePath: objectPath });
+              } else {
+                  reject(new Error('err'));
+              }
+          };
+          xhr.onerror = () => reject(new Error('err'));
+          xhr.send(file);
+      });
+  }
+
+  async function deletePdfFromSupabase(storagePathOrUrl) {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_PDF_BUCKET) return;
+      const path = (storagePathOrUrl && storagePathOrUrl.includes('://'))
+          ? extractSupabaseStoragePath(storagePathOrUrl)
+          : (storagePathOrUrl || '');
+      if (!path) return;
+      try {
+          const encodedBucket = encodeURIComponent(SUPABASE_PDF_BUCKET);
+          const encodedPath = encodeBucketObjectPath(path);
+          await fetch(`${SUPABASE_URL}/storage/v1/object/${encodedBucket}/${encodedPath}`, {
+              method: 'DELETE',
+              headers: {
+                  'apikey': SUPABASE_ANON_KEY,
+                  'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+              }
+          });
+      } catch (_) {}
+  }
 
   // ===== INDEXEDDB FOR IN-APP OFFLINE NOTES (NEVER EXPORTS TO SYSTEM DOWNLOADS) =====
   function openOfflineDb() {
@@ -1178,6 +1268,8 @@
 
   // ===== SIDEBAR =====
   window.openSidebar = () => {
+      usersMenuItem.style.display = isAdmin ? 'flex' : 'none';
+      uploadsMenuItem.style.display = isAdmin ? 'flex' : 'none';
       refreshOfflineDownloadsMeta();
       document.getElementById('sidebar').classList.add('active');
       document.getElementById('sidebar-overlay').classList.add('active');
@@ -1188,7 +1280,7 @@
       document.getElementById('sidebar-overlay').classList.remove('active');
   };
 
-  // ===== CLOUDINARY UPLOAD =====
+  // ===== CLOUDINARY UPLOAD (PHOTOS / VIDEOS) =====
   function uploadToCloudinary(file, onProgress) {
       return new Promise((resolve, reject) => {
           const url = `https://api.cloudinary.com/v1_1/${CFG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
@@ -1372,6 +1464,7 @@
           populateProfileUI();
           setupAdminUI();
           cacheHomeAndAppShell();
+          initBackTrap();
           if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
 
           window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -1443,7 +1536,7 @@
       return list.map(([k, sec]) => `<option value="${escapeHtml(k)}" ${k === selectedSecKey ? 'selected' : ''}>${escapeHtml(sec.name)}</option>`).join('');
   }
 
-  // ===== ADMIN FORM =====
+  // ===== ADMIN FORM (ADD) =====
   window.openAdminForm = (type) => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
       const modal = document.getElementById('admin-form-modal');
@@ -1487,6 +1580,168 @@
       pushNav();
   };
 
+  // ===== ADMIN EDIT MODAL (EDIT ANY NOTE / PDF ITEM) =====
+  window.openEditAdminItem = (collection, key) => {
+      if (!isAdmin) return alertMsg("Error", "Admin only.");
+      const modal = document.getElementById('admin-form-modal');
+      const titleEl = document.getElementById('admin-form-title');
+      const bodyEl = document.getElementById('admin-form-body');
+      let item = null;
+      if (collection === 'note_items') item = noteItemsData[key];
+      else if (collection === 'supabase_pdfs') item = legacyPdfsData[key];
+      else if (collection === 'notes') item = legacyNotesData[key];
+      if (!item) return alertMsg("Error", "Item not found.");
+
+      const itemCls = item.class || currentClass || '9th';
+      titleEl.innerText = 'Edit Item';
+      if (collection === 'note_items') {
+          bodyEl.innerHTML = `
+              <label class="form-label">Class</label>
+              <select id="e-nitem-class" onchange="syncEditItemDropdowns()">${getClassOptionsHtml(itemCls)}</select>
+              <label class="form-label">Subject</label>
+              <select id="e-nitem-subject" onchange="syncEditItemSectionOnly()">${getSubjectsForClassHtml(itemCls, item.subjectKey || '')}</select>
+              <label class="form-label">Section (Category)</label>
+              <select id="e-nitem-section">${getSectionsForSubjectHtml(itemCls, item.subjectKey || '', item.sectionKey || '')}</select>
+              <label class="form-label">Title</label>
+              <input type="text" id="e-nitem-title" value="${escapeHtml(item.title || '')}">
+              <label class="form-label">Type</label>
+              <select id="e-nitem-type">
+                  <option value="pdf" ${(item.type==='pdf' || item.isPdf)?'selected':''}>PDF</option>
+                  <option value="note" ${(item.type==='note')?'selected':''}>Note / File</option>
+                  <option value="link" ${(item.type==='link')?'selected':''}>Link</option>
+              </select>
+              <label class="form-label">Replace File (optional)</label>
+              <div class="file-upload-box">📁 Select New File <input type="file" id="e-nitem-file" accept=".pdf,.doc,.docx,image/*,video/*"></div>
+              <label class="form-label">Or Edit URL</label>
+              <input type="text" id="e-nitem-url" value="${escapeHtml(item.url || '')}">
+              <button class="btn" onclick="submitEditAdminItem('note_items', '${escapeHtml(key)}')">Save Changes</button>
+          `;
+      } else if (collection === 'supabase_pdfs') {
+          bodyEl.innerHTML = `
+              <label class="form-label">Class</label>
+              <select id="e-pdf-class">${getClassOptionsHtml(itemCls)}</select>
+              <label class="form-label">Title</label>
+              <input type="text" id="e-pdf-title" value="${escapeHtml(item.title || '')}">
+              <label class="form-label">Folder / Subject</label>
+              <input type="text" id="e-pdf-folder" value="${escapeHtml(item.folder || 'General')}">
+              <label class="form-label">Replace PDF (optional)</label>
+              <div class="file-upload-box">📁 Select New PDF <input type="file" id="e-pdf-file" accept=".pdf"></div>
+              <label class="form-label">Or Edit URL</label>
+              <input type="text" id="e-pdf-url" value="${escapeHtml(item.url || '')}">
+              <button class="btn" onclick="submitEditAdminItem('supabase_pdfs', '${escapeHtml(key)}')">Save Changes</button>
+          `;
+      } else if (collection === 'notes') {
+          bodyEl.innerHTML = `
+              <label class="form-label">Class</label>
+              <select id="e-note-class">${getClassOptionsHtml(itemCls)}</select>
+              <label class="form-label">Title</label>
+              <input type="text" id="e-note-title" value="${escapeHtml(item.title || '')}">
+              <label class="form-label">Subject</label>
+              <input type="text" id="e-note-sub" value="${escapeHtml(item.sub || 'General')}">
+              <label class="form-label">Replace File (optional)</label>
+              <div class="file-upload-box">📁 Select New File <input type="file" id="e-note-file" accept=".pdf,.doc,.docx,image/*,video/*"></div>
+              <label class="form-label">Or Edit URL</label>
+              <input type="text" id="e-note-url" value="${escapeHtml(item.url || '')}">
+              <button class="btn" onclick="submitEditAdminItem('notes', '${escapeHtml(key)}')">Save Changes</button>
+          `;
+      }
+      modal.style.display = 'flex';
+      pushNav();
+  };
+
+  window.syncEditItemDropdowns = () => {
+      const cls = document.getElementById('e-nitem-class')?.value || currentClass;
+      const subSel = document.getElementById('e-nitem-subject');
+      if (!subSel) return;
+      subSel.innerHTML = getSubjectsForClassHtml(cls, '');
+      window.syncEditItemSectionOnly();
+  };
+  window.syncEditItemSectionOnly = () => {
+      const cls = document.getElementById('e-nitem-class')?.value || currentClass;
+      const subKey = document.getElementById('e-nitem-subject')?.value || '';
+      const secSel = document.getElementById('e-nitem-section');
+      if (secSel) secSel.innerHTML = getSectionsForSubjectHtml(cls, subKey, '');
+  };
+
+  window.submitEditAdminItem = async (collection, key) => {
+      if (!isAdmin) return;
+      try {
+          if (collection === 'note_items') {
+              const oldItem = noteItemsData[key] || {};
+              const cls = document.getElementById('e-nitem-class').value;
+              const subjectKey = document.getElementById('e-nitem-subject').value;
+              const sectionKey = document.getElementById('e-nitem-section').value;
+              const title = document.getElementById('e-nitem-title').value.trim();
+              const itemType = document.getElementById('e-nitem-type').value;
+              const fileEl = document.getElementById('e-nitem-file');
+              const urlVal = document.getElementById('e-nitem-url').value.trim();
+              if (!title) return alertMsg("Error", "Title required.");
+              const subjectName = noteSubjectsData[subjectKey]?.name || oldItem.subjectName || 'General';
+              const sectionName = noteSectionsData[sectionKey]?.name || oldItem.sectionName || 'Notes';
+              const baseUpdate = { title, type: itemType, subjectKey, sectionKey, subjectName, sectionName, class: cls, updatedAt: Date.now() };
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  const isPdf = itemType === 'pdf' || /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+                  closeAdminForm();
+                  startBackgroundUpload(f, isPdf ? 'PDF' : 'Note', { ...baseUpdate, isPdf, folder: `${cls}/${subjectName}/${sectionName}` }, async (uploadedUrl, storagePath) => {
+                      if (oldItem.storagePath || (oldItem.url && oldItem.url.includes(SUPABASE_URL))) {
+                          await deletePdfFromSupabase(oldItem.storagePath || oldItem.url);
+                      }
+                      await update(ref(db, `note_items/${key}`), { ...baseUpdate, url: uploadedUrl, isPdf, storagePath: storagePath || '' });
+                  });
+                  return;
+              }
+              const isPdf = itemType === 'pdf' || /\.pdf(\?|$)/i.test(urlVal);
+              await update(ref(db, `note_items/${key}`), { ...baseUpdate, url: urlVal, isPdf });
+          } else if (collection === 'supabase_pdfs') {
+              const oldItem = legacyPdfsData[key] || {};
+              const cls = document.getElementById('e-pdf-class').value;
+              const title = document.getElementById('e-pdf-title').value.trim();
+              const folder = document.getElementById('e-pdf-folder').value.trim() || 'General';
+              const fileEl = document.getElementById('e-pdf-file');
+              const urlVal = document.getElementById('e-pdf-url').value.trim();
+              if (!title) return alertMsg("Error", "Title required.");
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  closeAdminForm();
+                  startBackgroundUpload(f, 'PDF', { title, folder, class: cls, isPdf: true }, async (uploadedUrl, storagePath) => {
+                      if (oldItem.storagePath || (oldItem.url && oldItem.url.includes(SUPABASE_URL))) {
+                          await deletePdfFromSupabase(oldItem.storagePath || oldItem.url);
+                      }
+                      await update(ref(db, `supabase_pdfs/${key}`), { title, folder, class: cls, url: uploadedUrl, storagePath: storagePath || '', updatedAt: Date.now() });
+                  });
+                  return;
+              }
+              await update(ref(db, `supabase_pdfs/${key}`), { title, folder, class: cls, url: urlVal, updatedAt: Date.now() });
+          } else if (collection === 'notes') {
+              const oldItem = legacyNotesData[key] || {};
+              const cls = document.getElementById('e-note-class').value;
+              const title = document.getElementById('e-note-title').value.trim();
+              const sub = document.getElementById('e-note-sub').value.trim() || 'General';
+              const fileEl = document.getElementById('e-note-file');
+              const urlVal = document.getElementById('e-note-url').value.trim();
+              if (!title) return alertMsg("Error", "Title required.");
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+                  closeAdminForm();
+                  startBackgroundUpload(f, isPdf ? 'PDF' : 'Note', { title, folder: `${cls}/${sub}`, class: cls, isPdf }, async (uploadedUrl, storagePath) => {
+                      if (oldItem.storagePath || (oldItem.url && oldItem.url.includes(SUPABASE_URL))) {
+                          await deletePdfFromSupabase(oldItem.storagePath || oldItem.url);
+                      }
+                      await update(ref(db, `notes/${key}`), { title, sub, class: cls, url: uploadedUrl, storagePath: storagePath || '', updatedAt: Date.now() });
+                  });
+                  return;
+              }
+              await update(ref(db, `notes/${key}`), { title, sub, class: cls, url: urlVal, updatedAt: Date.now() });
+          }
+          closeAdminForm();
+          alertMsg("Updated", "Changes saved.");
+      } catch (_e) {
+          alertMsg("Error", "Could not update.");
+      }
+  };
+
   window.syncAdminSectionDropdowns = () => {
       const cls = document.getElementById('f-nsec-class')?.value || currentClass;
       const sel = document.getElementById('f-nsec-subject');
@@ -1510,7 +1765,7 @@
 
   window.closeAdminForm = () => { document.getElementById('admin-form-modal').style.display = 'none'; };
 
-  // ===== UPLOAD MANAGER =====
+  // ===== UPLOAD MANAGER (PDF -> SUPABASE, PHOTO/VIDEO -> CLOUDINARY) =====
   function renderUploadsUI() {
       const badge = document.getElementById('uploads-badge');
       const active = uploadQueue.filter(u => u.status === 'uploading' || u.status === 'pending').length;
@@ -1537,7 +1792,8 @@
   };
 
   async function startBackgroundUpload(file, type, meta, onDone, onFail) {
-      if (file.size > MAX_FILE_BYTES) {
+      const isPdfFile = !!(meta?.isPdf || type === 'PDF' || /\.pdf$/i.test(file.name) || file.type === 'application/pdf');
+      if (!isPdfFile && file.size > MAX_FILE_BYTES) {
           alertMsg("Error", `Max size ${MAX_FILE_MB} MB.`);
           return;
       }
@@ -1546,9 +1802,18 @@
       uploadQueue.push(item);
       renderUploadsUI();
       try {
-          const url = await uploadToCloudinary(file, (pct) => { item.progress = pct; renderUploadsUI(); });
+          let uploadedUrl = '';
+          let storagePath = '';
+          if (isPdfFile) {
+              const folder = meta?.folder || meta?.class || 'general';
+              const res = await uploadPdfToSupabase(file, folder, (pct) => { item.progress = pct; renderUploadsUI(); });
+              uploadedUrl = res.url;
+              storagePath = res.storagePath;
+          } else {
+              uploadedUrl = await uploadToCloudinary(file, (pct) => { item.progress = pct; renderUploadsUI(); });
+          }
           item.progress = 100; item.status = 'done'; renderUploadsUI();
-          if (onDone) await onDone(url);
+          if (onDone) await onDone(uploadedUrl, storagePath);
           alertMsg("Success", "Uploaded.");
       } catch(_e) {
           item.status = 'failed'; renderUploadsUI();
@@ -1632,13 +1897,13 @@
               if (!title) return alertMsg("Error", "Title required.");
               const subjectName = noteSubjectsData[subjectKey]?.name || 'General';
               const sectionName = noteSectionsData[sectionKey]?.name || 'Notes';
-              const meta = { title, type: itemType, subjectKey, sectionKey, subjectName, sectionName, class: cls };
+              const meta = { title, type: itemType, subjectKey, sectionKey, subjectName, sectionName, class: cls, folder: `${cls}/${subjectName}/${sectionName}` };
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0];
-                  const isPdf = itemType === 'pdf' || /\.pdf$/i.test(f.name);
+                  const isPdf = itemType === 'pdf' || /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
                   closeAdminForm();
-                  startBackgroundUpload(f, isPdf ? 'PDF' : 'Note', meta, async (uploadedUrl) => {
-                      await push(ref(db, 'note_items'), { ...meta, url: uploadedUrl, isPdf, ts: Date.now() });
+                  startBackgroundUpload(f, isPdf ? 'PDF' : 'Note', { ...meta, isPdf }, async (uploadedUrl, storagePath) => {
+                      await push(ref(db, 'note_items'), { ...meta, url: uploadedUrl, isPdf, storagePath: storagePath || '', ts: Date.now() });
                       await notifyContentUpdate(cls, `New ${subjectName} (${sectionName})`, title);
                   });
                   return;
@@ -1655,11 +1920,13 @@
               const cls = document.getElementById('f-note-class').value;
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
-              const meta = { title, sub, class: cls };
+              const meta = { title, sub, class: cls, folder: `${cls}/${sub}` };
               if (fileEl.files.length > 0) {
-                  const f = fileEl.files[0]; closeAdminForm();
-                  startBackgroundUpload(f, 'Note', meta, async (uploadedUrl) => {
-                      await push(ref(db, 'notes'), { ...meta, url: uploadedUrl, ts: Date.now() });
+                  const f = fileEl.files[0];
+                  const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+                  closeAdminForm();
+                  startBackgroundUpload(f, isPdf ? 'PDF' : 'Note', { ...meta, isPdf }, async (uploadedUrl, storagePath) => {
+                      await push(ref(db, 'notes'), { ...meta, url: uploadedUrl, storagePath: storagePath || '', ts: Date.now() });
                       await notifyContentUpdate(cls, 'New Note (' + sub + ')', title);
                   });
                   return;
@@ -1675,11 +1942,11 @@
               const cls = document.getElementById('f-pdf-class').value;
               let url = urlEl.value.trim();
               if (!title) return alertMsg("Error", "Title required.");
-              const meta = { title, folder, class: cls };
+              const meta = { title, folder, class: cls, isPdf: true };
               if (fileEl.files.length > 0) {
                   const f = fileEl.files[0]; closeAdminForm();
-                  startBackgroundUpload(f, 'PDF', meta, async (uploadedUrl) => {
-                      await push(ref(db, 'supabase_pdfs'), { ...meta, url: uploadedUrl, ts: Date.now(), uploadedBy: auth.currentUser.email });
+                  startBackgroundUpload(f, 'PDF', meta, async (uploadedUrl, storagePath) => {
+                      await push(ref(db, 'supabase_pdfs'), { ...meta, url: uploadedUrl, storagePath: storagePath || '', ts: Date.now(), uploadedBy: auth.currentUser.email });
                       await notifyContentUpdate(cls, 'New PDF: ' + title, folder);
                   });
                   return;
@@ -1697,6 +1964,11 @@
       if (!isAdmin) return;
       if (!confirm("Delete this item?")) return;
       try {
+          const snap = await get(ref(db, path));
+          const val = snap.exists() ? snap.val() : null;
+          if (val && (val.storagePath || (val.url && val.url.includes(SUPABASE_URL)))) {
+              await deletePdfFromSupabase(val.storagePath || val.url);
+          }
           if (path.startsWith('note_subjects/')) {
               const subjKey = path.split('/')[1];
               if (selectedNoteSubject === subjKey) { selectedNoteSubject = null; selectedNoteSection = null; }
@@ -2010,6 +2282,7 @@
               items.forEach(([key, it]) => {
                   const isSaved = !!savedOfflineMap[key];
                   const isPdf = !!(it.isPdf || it.type === 'pdf');
+                  const editBtn = isAdmin ? `<button class="edit-mini" onclick="event.stopPropagation(); openEditAdminItem('note_items', '${escapeHtml(key)}')">Edit</button>` : '';
                   const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('note_items/${key}')">Del</button>` : '';
                   const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(it.title || 'Item')}', '${escapeHtml(subjObj.name)}', '${escapeHtml(secObj.name)}', '${escapeHtml(it.url || '')}', ${isPdf})">${isSaved ? '✓ Saved' : 'Download'}</button>`;
                   html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(it.url || '')}', '${escapeHtml(it.title || 'Note')}', ${isPdf})">
@@ -2019,6 +2292,7 @@
                           <div class="pdf-sub">${escapeHtml(subjObj.name)} · ${escapeHtml(secObj.name)}${isSaved ? ' · Saved' : ''}</div>
                       </div>
                       ${saveBtn}
+                      ${editBtn}
                       ${delBtn}
                   </div>`;
               });
@@ -2091,9 +2365,10 @@
               const title = p.title || 'Untitled';
               const sub = p.folder || 'General';
               const isSaved = !!savedOfflineMap[key];
+              const editBtn = isAdmin ? `<button class="edit-mini" onclick="event.stopPropagation(); openEditAdminItem('supabase_pdfs', '${escapeHtml(key)}')">Edit</button>` : '';
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('supabase_pdfs/${key}')">Del</button>` : '';
               const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(title)}', '${escapeHtml(sub)}', 'PDF Notes', '${escapeHtml(p.url || '')}', true)">${isSaved ? '✓ Saved' : 'Download'}</button>`;
-              html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(p.url || '')}', '${escapeHtml(title)}', true)"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}${isSaved ? ' · Saved' : ''}</div></div>${saveBtn}${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
+              html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(p.url || '')}', '${escapeHtml(title)}', true)"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}${isSaved ? ' · Saved' : ''}</div></div>${saveBtn}${editBtn}${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
           });
       }
 
@@ -2101,9 +2376,10 @@
           html += `<div class="notes-cat-heading">📄 Other Notes</div>`;
           legacyNotes.forEach(([key, n]) => {
               const isSaved = !!savedOfflineMap[key];
+              const editBtn = isAdmin ? `<button class="edit-mini" onclick="event.stopPropagation(); openEditAdminItem('notes', '${escapeHtml(key)}')">Edit</button>` : '';
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${key}')">Del</button>` : '';
               const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(n.title || 'Note')}', '${escapeHtml(n.sub || 'General')}', 'Other Notes', '${escapeHtml(n.url || '')}', false)">${isSaved ? '✓ Saved' : 'Download'}</button>`;
-              html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(n.url || '')}', '${escapeHtml(n.title || 'Note')}', false)"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b>${isSaved ? '<div style="font-size:11px;color:var(--success);margin-top:2px;">Saved</div>' : ''}</div><div style="display:flex;align-items:center;gap:6px;">${saveBtn}${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:20px; margin-left:4px;"></i></div></div>`;
+              html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(n.url || '')}', '${escapeHtml(n.title || 'Note')}', false)"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b>${isSaved ? '<div style="font-size:11px;color:var(--success);margin-top:2px;">Saved</div>' : ''}</div><div style="display:flex;align-items:center;gap:6px;">${saveBtn}${editBtn}${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:20px; margin-left:4px;"></i></div></div>`;
           });
       }
 
