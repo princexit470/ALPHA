@@ -57,11 +57,11 @@
         .file-upload-box { border: 2px dashed var(--primary); padding: 15px; text-align: center; border-radius: 12px; margin: 10px 0; color: var(--primary); cursor: pointer; position: relative; font-weight: bold; }
         .file-upload-box input { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0; cursor: pointer; }
 
-        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal, #peer-profile-modal {
+        #auth-screen, #main-app, #edit-profile-modal, #notif-modal, #settings-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal, #peer-profile-modal, #downloads-modal {
             display: none; height: 100%; flex-direction: column;
             background: var(--bg-color); position: absolute; width:100%; top:0; left:0; z-index: 100;
         }
-        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal, #peer-profile-modal { z-index: 9999; }
+        #notif-modal, #settings-modal, #edit-profile-modal, #user-detail-modal, #admin-form-modal, #users-list-modal, #uploads-modal, #peer-profile-modal, #downloads-modal { z-index: 9999; }
         .auth-step { display: none; padding: 30px; justify-content: center; flex-direction: column; height: 100%; max-width: 420px; width: 100%; margin: 0 auto; color: var(--text-color); }
         .auth-step.active { display: flex; animation: slideUp 0.4s; }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
@@ -213,6 +213,12 @@
         .pdf-title { font-weight: 600; font-size: 14px; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pdf-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
+        .dl-save-btn { background: rgba(78,84,200,0.12); color: var(--primary); border: 1px solid var(--primary); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; flex-shrink: 0; }
+        .dl-save-btn.saved { background: rgba(39,174,96,0.15); color: var(--success); border-color: var(--success); }
+        .notes-breadcrumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .notes-back-chip { background: var(--card-bg); border: 1px solid var(--border); color: var(--primary); padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .notes-cat-heading { margin: 14px 0 8px; font-size: 13px; color: var(--primary); font-weight: bold; display: flex; align-items: center; gap: 6px; }
+
         #notif-popup { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-250%); opacity: 0; pointer-events: none; background: var(--card-bg); color: var(--text-color); padding: 14px 20px; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); z-index: 100001; transition: transform 0.35s ease, opacity 0.35s ease; max-width: 90%; border: 1px solid var(--border); display: flex; align-items: center; gap: 12px; cursor: pointer; }
         #notif-popup.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
         #notif-popup .n-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
@@ -357,6 +363,11 @@
         </div>
     </div>
 
+    <div id="downloads-modal">
+        <header><i class="fa-solid fa-arrow-left" onclick="closeModal('downloads-modal')"></i> <h3>My Downloads</h3> <div style="width:20px;"></div></header>
+        <div style="padding:15px; flex:1; overflow-y:auto;" id="downloads-list-body"></div>
+    </div>
+
     <div id="uploads-modal">
         <header><i class="fa-solid fa-arrow-left" onclick="closeModal('uploads-modal')"></i> <h3>Upload Status</h3> <div style="width:20px;"></div></header>
         <div style="padding:15px; flex:1; overflow-y:auto;" id="uploads-list-body"></div>
@@ -437,7 +448,7 @@
             <div class="avatar-circle" id="side-av" style="margin-bottom:15px; width:75px; height:75px; font-size:32px;">U</div>
             <h3 style="margin-bottom:20px; color:var(--primary);" id="side-name">User</h3>
             <div class="menu-item" onclick="openEditProfile()"><i class="fa-solid fa-user-pen"></i> Edit Profile</div>
-            <div class="menu-item" onclick="alertMsg('Downloads','Check your phone files for downloaded PDFs.')"><i class="fa-solid fa-download"></i> My Downloads</div>
+            <div class="menu-item" onclick="openMyDownloads()"><i class="fa-solid fa-download"></i> My Downloads <span class="menu-badge" id="downloads-badge" style="display:none; background:var(--primary);">0</span></div>
             <div class="menu-item" onclick="shareApp()"><i class="fa-solid fa-share-nodes"></i> Share App</div>
             <div class="menu-item" onclick="toggleDarkMode()"><i class="fa-solid fa-moon"></i> Day & Night Mode</div>
             <div class="menu-item" id="install-menu-item" onclick="installPWA()"><i class="fa-solid fa-mobile-screen-button"></i> Install App</div>
@@ -474,10 +485,7 @@
         <div class="page-content" id="page-notes">
             <h3 style="color:var(--text-color);">Library</h3>
             <div class="admin-edit-bar" id="ui-admin-notes-bar"></div>
-            <h4 style="margin:15px 0 10px; font-size:13px; color:var(--primary);">📚 PDF Notes</h4>
-            <div id="ui-sb-pdfs" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;"></div>
-            <h4 style="margin:15px 0 10px; font-size:13px; color:var(--primary);">📄 Other Notes</h4>
-            <div id="ui-notes" style="display:flex; flex-direction:column; gap:12px;"></div>
+            <div id="ui-notes-explorer"></div>
         </div>
 
         <div class="page-content" id="page-community">
@@ -599,6 +607,18 @@
   let seenMsgKeysByRoom = {};
   let peersListUnsub = null;
 
+  // Notes Hierarchy & In-App Offline Downloads State
+  const OFFLINE_DB_NAME = 'alpha_offline_notes_v1';
+  const OFFLINE_STORE = 'saved_files';
+  let noteSubjectsData = {};
+  let noteSectionsData = {};
+  let noteItemsData = {};
+  let legacyNotesData = {};
+  let legacyPdfsData = {};
+  let selectedNoteSubject = null;
+  let selectedNoteSection = null;
+  let savedOfflineMap = {};
+
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
 
@@ -660,11 +680,27 @@
       if (document.getElementById('pdf-viewer').classList.contains('active')) { closePDF(); pushNav(); return; }
       if (document.getElementById('sidebar').classList.contains('active')) { closeSidebar(); pushNav(); return; }
 
-      const modals = ['peer-profile-modal', 'notif-modal', 'settings-modal', 'user-detail-modal', 'users-list-modal', 'uploads-modal', 'admin-form-modal', 'edit-profile-modal'];
+      const modals = ['peer-profile-modal', 'downloads-modal', 'notif-modal', 'settings-modal', 'user-detail-modal', 'users-list-modal', 'uploads-modal', 'admin-form-modal', 'edit-profile-modal'];
       for (const id of modals) {
           const el = document.getElementById(id);
           if (el && el.style.display === 'flex') {
               el.style.display = 'none';
+              pushNav();
+              return;
+          }
+      }
+
+      const notesPage = document.getElementById('page-notes');
+      if (notesPage && notesPage.classList.contains('active')) {
+          if (selectedNoteSection) {
+              selectedNoteSection = null;
+              renderNotesExplorer();
+              pushNav();
+              return;
+          }
+          if (selectedNoteSubject) {
+              selectedNoteSubject = null;
+              renderNotesExplorer();
               pushNav();
               return;
           }
@@ -681,6 +717,169 @@
       pushNav();
   });
   window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; };
+
+  // ===== INDEXEDDB FOR IN-APP OFFLINE NOTES (NEVER EXPORTS TO SYSTEM DOWNLOADS) =====
+  function openOfflineDb() {
+      return new Promise((resolve, reject) => {
+          const req = indexedDB.open(OFFLINE_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+              const idb = req.result;
+              if (!idb.objectStoreNames.contains(OFFLINE_STORE)) {
+                  idb.createObjectStore(OFFLINE_STORE, { keyPath: 'id' });
+              }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('IndexedDB error'));
+      });
+  }
+
+  async function saveFileInApp(record) {
+      const idb = await openOfflineDb();
+      return new Promise((resolve, reject) => {
+          const tx = idb.transaction(OFFLINE_STORE, 'readwrite');
+          tx.objectStore(OFFLINE_STORE).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('Save failed'));
+      });
+  }
+
+  async function getAllSavedFilesInApp() {
+      const idb = await openOfflineDb();
+      return new Promise((resolve, reject) => {
+          const tx = idb.transaction(OFFLINE_STORE, 'readonly');
+          const req = tx.objectStore(OFFLINE_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error || new Error('Read failed'));
+      });
+  }
+
+  async function deleteSavedFileInApp(id) {
+      const idb = await openOfflineDb();
+      return new Promise((resolve, reject) => {
+          const tx = idb.transaction(OFFLINE_STORE, 'readwrite');
+          tx.objectStore(OFFLINE_STORE).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('Delete failed'));
+      });
+  }
+
+  async function refreshOfflineDownloadsMeta() {
+      try {
+          const items = await getAllSavedFilesInApp();
+          const map = {};
+          items.forEach(it => { map[it.id] = it; });
+          savedOfflineMap = map;
+          const badge = document.getElementById('downloads-badge');
+          if (badge) {
+              if (items.length > 0) {
+                  badge.style.display = 'inline-block';
+                  badge.textContent = items.length > 99 ? '99+' : String(items.length);
+              } else {
+                  badge.style.display = 'none';
+              }
+          }
+          renderNotesExplorer();
+      } catch (_) {}
+  }
+
+  window.saveNoteInApp = async (itemId, title, subject, section, url, isPdf) => {
+      if (!url || !/^https?:\/\//.test(url)) return alertMsg('Notice', 'File URL available nahi hai.');
+      try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('File fetch failed (' + res.status + ')');
+          const blob = await res.blob();
+          if (blob.size > 25 * 1024 * 1024) return alertMsg('Limit', 'File 25 MB se badi hai.');
+          await saveFileInApp({
+              id: itemId,
+              title: title || 'Document',
+              subject: subject || 'General',
+              section: section || 'Notes',
+              url,
+              isPdf: !!isPdf,
+              mimeType: blob.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
+              blob,
+              savedAt: Date.now()
+          });
+          await refreshOfflineDownloadsMeta();
+          alertMsg('Saved In App', `"${title}" aapke My Downloads me save ho gaya hai (sirf app ke andar khulega).`);
+      } catch (e) {
+          errHndl(e);
+      }
+  };
+
+  window.openSavedInApp = async (itemId) => {
+      try {
+          const items = await getAllSavedFilesInApp();
+          const rec = items.find(x => x.id === itemId);
+          if (!rec || !rec.blob) return alertMsg('Notice', 'Saved file nahi mili.');
+          const blobUrl = URL.createObjectURL(rec.blob);
+          const lower = (rec.mimeType || '').toLowerCase();
+          if (rec.isPdf || lower.includes('pdf') || /\.pdf$/i.test(rec.title || '')) {
+              openPDFViewerFromBlobUrl(blobUrl, rec.title || 'PDF');
+          } else {
+              openInApp(blobUrl, rec.title || 'File');
+          }
+      } catch (e) {
+          errHndl(e);
+      }
+  };
+
+  window.removeSavedInApp = async (itemId) => {
+      try {
+          await deleteSavedFileInApp(itemId);
+          await refreshOfflineDownloadsMeta();
+          renderMyDownloadsList();
+      } catch (e) {
+          errHndl(e);
+      }
+  };
+
+  function renderMyDownloadsList() {
+      const body = document.getElementById('downloads-list-body');
+      if (!body) return;
+      const list = Object.values(savedOfflineMap).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+      if (list.length === 0) {
+          body.innerHTML = '<p style="color:var(--text-muted); text-align:center; margin-top:20px;">Koi downloaded note nahi hai. Notes me Save dabakar yahan add karein.</p>';
+          return;
+      }
+      const grouped = {};
+      list.forEach(item => {
+          const subj = item.subject || 'General';
+          const sec = item.section || 'General';
+          if (!grouped[subj]) grouped[subj] = {};
+          if (!grouped[subj][sec]) grouped[subj][sec] = [];
+          grouped[subj][sec].push(item);
+      });
+
+      let html = '';
+      Object.keys(grouped).sort().forEach(subj => {
+          html += `<div class="card" style="margin-bottom:14px;">
+              <h4 style="color:var(--primary); margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:6px;"><i class="fa-solid fa-book"></i> ${escapeHtml(subj)}</h4>`;
+          Object.keys(grouped[subj]).sort().forEach(sec => {
+              html += `<div class="notes-cat-heading"><i class="fa-solid fa-folder-open"></i> Category: ${escapeHtml(sec)}</div>`;
+              grouped[subj][sec].forEach(it => {
+                  html += `<div class="pdf-item" style="margin-bottom:8px;" onclick="openSavedInApp('${escapeHtml(it.id)}')">
+                      <div class="pdf-icon">${it.isPdf ? '📄' : '📘'}</div>
+                      <div class="pdf-info">
+                          <div class="pdf-title">${escapeHtml(it.title)}</div>
+                          <div class="pdf-sub">${escapeHtml(subj)} › ${escapeHtml(sec)} · In-App Only</div>
+                      </div>
+                      <button class="del-mini" onclick="event.stopPropagation(); removeSavedInApp('${escapeHtml(it.id)}')">Remove</button>
+                  </div>`;
+              });
+          });
+          html += `</div>`;
+      });
+      body.innerHTML = html;
+  }
+
+  window.openMyDownloads = async () => {
+      closeSidebar();
+      await refreshOfflineDownloadsMeta();
+      renderMyDownloadsList();
+      document.getElementById('downloads-modal').style.display = 'flex';
+      pushNav();
+  };
 
   // ===== LOCAL CACHE & UNREAD =====
   function getCachedMsgs(roomId) {
@@ -948,6 +1147,7 @@
 
   // ===== SIDEBAR =====
   window.openSidebar = () => {
+      refreshOfflineDownloadsMeta();
       document.getElementById('sidebar').classList.add('active');
       document.getElementById('sidebar-overlay').classList.add('active');
       pushNav();
@@ -1148,7 +1348,8 @@
               }
           });
 
-          Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotificationSystem() ]).catch(e => console.error('Data load err:', e));
+          Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotesHierarchyListeners(), initNotificationSystem() ]).catch(e => console.error('Data load err:', e));
+          refreshOfflineDownloadsMeta();
           initCommunity();
           listenBlockedUsers();
           renderClassSwitcher();
@@ -1179,7 +1380,7 @@
       document.getElementById('ui-admin-edit-toppers').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminForm('topper')">＋ Add Topper</button></div>`;
       document.getElementById('ui-admin-edit-batches-home').innerHTML = `<div class="admin-edit-bar"><button class="admin-edit-btn" onclick="openAdminForm('batch')">＋ Add Live Class</button></div>`;
       document.getElementById('ui-admin-batches-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('batch')">＋ Add Live Class</button>`;
-      document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('note')">＋ Note</button> <button class="admin-edit-btn" onclick="openAdminForm('pdf')">＋ PDF</button>`;
+      document.getElementById('ui-admin-notes-bar').innerHTML = `<button class="admin-edit-btn" onclick="openAdminForm('note_subject')">＋ Subject</button> <button class="admin-edit-btn" onclick="openAdminForm('note_section')">＋ Section</button> <button class="admin-edit-btn" onclick="openAdminForm('note_item')">＋ Note / PDF</button>`;
   }
 
   function getClassOptionsHtml(defaultCls) {
@@ -1189,13 +1390,36 @@
           .join('');
   }
 
+  function getSubjectsForClassHtml(cls, selectedKey) {
+      const list = Object.entries(noteSubjectsData)
+          .filter(([_, s]) => s && (!s.class || s.class === cls));
+      if (list.length === 0) return `<option value="">Pehle Subject banayein</option>`;
+      return list.map(([k, s]) => `<option value="${escapeHtml(k)}" ${k === selectedKey ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+  }
+
+  function getSectionsForSubjectHtml(cls, subjKey, selectedSecKey) {
+      const list = Object.entries(noteSectionsData)
+          .filter(([_, sec]) => sec && (!sec.class || sec.class === cls) && (!subjKey || sec.subjectKey === subjKey));
+      if (list.length === 0) return `<option value="">Pehle Section banayein</option>`;
+      return list.map(([k, sec]) => `<option value="${escapeHtml(k)}" ${k === selectedSecKey ? 'selected' : ''}>${escapeHtml(sec.name)}</option>`).join('');
+  }
+
   // ===== ADMIN FORM =====
   window.openAdminForm = (type) => {
       if (!isAdmin) return alertMsg("Error", "Admin only.");
       const modal = document.getElementById('admin-form-modal');
       const titleEl = document.getElementById('admin-form-title');
       const bodyEl = document.getElementById('admin-form-body');
-      const titles = { banner: 'Add Banner', topper: 'Add Topper', batch: 'Add Live Class', note: 'Add Note', pdf: 'Add PDF' };
+      const titles = {
+          banner: 'Add Banner',
+          topper: 'Add Topper',
+          batch: 'Add Live Class',
+          note: 'Add Note',
+          pdf: 'Add PDF',
+          note_subject: 'New Subject',
+          note_section: 'New Section',
+          note_item: 'Add Note / PDF / Link'
+      };
       titleEl.innerText = titles[type] || 'Add';
       let formHtml = '';
       const classOptions = getClassOptionsHtml(currentClass);
@@ -1205,6 +1429,15 @@
           formHtml = `<label class="form-label">Student Name</label><input type="text" id="f-top-name" placeholder="Name"><label class="form-label">Score</label><input type="text" id="f-top-score" placeholder="98%"><label class="form-label">Photo (upload)</label><div class="file-upload-box">📁 Select Photo <input type="file" id="f-top-file" accept="image/*"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">Photo URL</label><input type="text" id="f-top-url" placeholder="https://..."><label class="form-label">Target Class</label><select id="f-top-class"><option value="all">All Classes</option>${classOptions}</select><button class="btn" onclick="submitAdminForm('topper')">Add Topper</button>`;
       } else if (type === 'batch') {
           formHtml = `<label class="form-label">Time</label><input type="text" id="f-batch-time" placeholder="10:00 AM"><label class="form-label">Subject / Batch Name</label><input type="text" id="f-batch-sub" placeholder="Physics"><label class="form-label">Live Class Link</label><input type="text" id="f-batch-link" placeholder="https://zoom.us/..."><label class="form-label">Class</label><select id="f-batch-class">${classOptions}</select><button class="btn" onclick="submitAdminForm('batch')">Add Live Class</button>`;
+      } else if (type === 'note_subject') {
+          formHtml = `<label class="form-label">Subject Name</label><input type="text" id="f-nsub-name" placeholder="e.g. Physics, Chemistry, Biology"><label class="form-label">Class</label><select id="f-nsub-class">${classOptions}</select><button class="btn" onclick="submitAdminForm('note_subject')">Create Subject</button>`;
+      } else if (type === 'note_section') {
+          const defaultSubj = selectedNoteSubject || Object.keys(noteSubjectsData).find(k => !noteSubjectsData[k].class || noteSubjectsData[k].class === currentClass) || '';
+          formHtml = `<label class="form-label">Class</label><select id="f-nsec-class" onchange="syncAdminSectionDropdowns()">${classOptions}</select><label class="form-label">Select Subject</label><select id="f-nsec-subject">${getSubjectsForClassHtml(currentClass, defaultSubj)}</select><label class="form-label">Section / Category Name</label><input type="text" id="f-nsec-name" placeholder="e.g. Chapter 1, DPP, Short Notes"><button class="btn" onclick="submitAdminForm('note_section')">Create Section</button>`;
+      } else if (type === 'note_item') {
+          const defaultSubj = selectedNoteSubject || Object.keys(noteSubjectsData).find(k => !noteSubjectsData[k].class || noteSubjectsData[k].class === currentClass) || '';
+          const defaultSec = selectedNoteSection || '';
+          formHtml = `<label class="form-label">Class</label><select id="f-nitem-class" onchange="syncAdminItemDropdowns()">${classOptions}</select><label class="form-label">Subject</label><select id="f-nitem-subject" onchange="syncAdminItemSectionOnly()">${getSubjectsForClassHtml(currentClass, defaultSubj)}</select><label class="form-label">Section (Category)</label><select id="f-nitem-section">${getSectionsForSubjectHtml(currentClass, defaultSubj, defaultSec)}</select><label class="form-label">Title</label><input type="text" id="f-nitem-title" placeholder="Note / PDF Title"><label class="form-label">Type</label><select id="f-nitem-type"><option value="pdf">PDF</option><option value="note">Note / File</option><option value="link">Link</option></select><label class="form-label">Upload File (optional)</label><div class="file-upload-box">📁 Select PDF / File <input type="file" id="f-nitem-file" accept=".pdf,.doc,.docx,image/*,video/*"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">Link / File URL</label><input type="text" id="f-nitem-url" placeholder="https://..."><button class="btn" onclick="submitAdminForm('note_item')">Save Item</button>`;
       } else if (type === 'note') {
           formHtml = `<label class="form-label">Title</label><input type="text" id="f-note-title" placeholder="Note Title"><label class="form-label">Subject</label><select id="f-note-sub"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>English</option></select><label class="form-label">PDF File (upload)</label><div class="file-upload-box">📁 Select PDF <input type="file" id="f-note-file" accept=".pdf,.doc,.docx"></div><center style="margin:5px 0; font-weight:bold; color:var(--text-muted);">OR</center><label class="form-label">PDF URL</label><input type="text" id="f-note-url" placeholder="https://..."><label class="form-label">Class</label><select id="f-note-class">${classOptions}</select><button class="btn" onclick="submitAdminForm('note')">Add Note</button>`;
       } else if (type === 'pdf') {
@@ -1214,6 +1447,28 @@
       modal.style.display = 'flex';
       pushNav();
   };
+
+  window.syncAdminSectionDropdowns = () => {
+      const cls = document.getElementById('f-nsec-class')?.value || currentClass;
+      const sel = document.getElementById('f-nsec-subject');
+      if (sel) sel.innerHTML = getSubjectsForClassHtml(cls, '');
+  };
+
+  window.syncAdminItemDropdowns = () => {
+      const cls = document.getElementById('f-nitem-class')?.value || currentClass;
+      const subSel = document.getElementById('f-nitem-subject');
+      if (!subSel) return;
+      subSel.innerHTML = getSubjectsForClassHtml(cls, '');
+      window.syncAdminItemSectionOnly();
+  };
+
+  window.syncAdminItemSectionOnly = () => {
+      const cls = document.getElementById('f-nitem-class')?.value || currentClass;
+      const subKey = document.getElementById('f-nitem-subject')?.value || '';
+      const secSel = document.getElementById('f-nitem-section');
+      if (secSel) secSel.innerHTML = getSectionsForSubjectHtml(cls, subKey, '');
+  };
+
   window.closeAdminForm = () => { document.getElementById('admin-form-modal').style.display = 'none'; };
 
   // ===== UPLOAD MANAGER =====
@@ -1313,6 +1568,46 @@
               if (!time || !sub) return alertMsg("Error", "Time & Subject required.");
               await push(ref(db, 'batches'), { time, sub, link, class: cls, ts: Date.now() });
               await notifyContentUpdate(cls, 'New Live Class: ' + sub, 'Time: ' + time);
+          } else if (type === 'note_subject') {
+              const name = document.getElementById('f-nsub-name').value.trim();
+              const cls = document.getElementById('f-nsub-class').value;
+              if (!name) return alertMsg("Error", "Subject name required.");
+              await push(ref(db, 'note_subjects'), { name, class: cls, ts: Date.now() });
+          } else if (type === 'note_section') {
+              const cls = document.getElementById('f-nsec-class').value;
+              const subjectKey = document.getElementById('f-nsec-subject').value;
+              const name = document.getElementById('f-nsec-name').value.trim();
+              if (!subjectKey) return alertMsg("Error", "Pehle ek subject select karein.");
+              if (!name) return alertMsg("Error", "Section name required.");
+              await push(ref(db, 'note_sections'), { name, subjectKey, class: cls, ts: Date.now() });
+          } else if (type === 'note_item') {
+              const cls = document.getElementById('f-nitem-class').value;
+              const subjectKey = document.getElementById('f-nitem-subject').value;
+              const sectionKey = document.getElementById('f-nitem-section').value;
+              const title = document.getElementById('f-nitem-title').value.trim();
+              const itemType = document.getElementById('f-nitem-type').value;
+              const fileEl = document.getElementById('f-nitem-file');
+              const url = document.getElementById('f-nitem-url').value.trim();
+              if (!subjectKey) return alertMsg("Error", "Subject select karein.");
+              if (!sectionKey) return alertMsg("Error", "Section select karein.");
+              if (!title) return alertMsg("Error", "Title required.");
+              const subjectName = noteSubjectsData[subjectKey]?.name || 'General';
+              const sectionName = noteSectionsData[sectionKey]?.name || 'Notes';
+              const meta = { title, type: itemType, subjectKey, sectionKey, subjectName, sectionName, class: cls };
+              if (fileEl.files.length > 0) {
+                  const f = fileEl.files[0];
+                  const isPdf = itemType === 'pdf' || /\.pdf$/i.test(f.name);
+                  closeAdminForm();
+                  startBackgroundUpload(f, isPdf ? 'PDF' : 'Note', meta, async (uploadedUrl) => {
+                      await push(ref(db, 'note_items'), { ...meta, url: uploadedUrl, isPdf, ts: Date.now() });
+                      await notifyContentUpdate(cls, `New ${subjectName} (${sectionName})`, title);
+                  });
+                  return;
+              }
+              if (!url) return alertMsg("Error", "File ya Link/URL required.");
+              const isPdf = itemType === 'pdf' || /\.pdf(\?|$)/i.test(url);
+              await push(ref(db, 'note_items'), { ...meta, url, isPdf, ts: Date.now() });
+              await notifyContentUpdate(cls, `New ${subjectName} (${sectionName})`, title);
           } else if (type === 'note') {
               const title = document.getElementById('f-note-title').value.trim();
               const sub = document.getElementById('f-note-sub').value;
@@ -1362,7 +1657,17 @@
   window.deleteItem = async (path) => {
       if (!isAdmin) return;
       if (!confirm("Delete this item?")) return;
-      try { await remove(ref(db, path)); alertMsg("Deleted", "Removed."); } catch(e) { errHndl(e); }
+      try {
+          if (path.startsWith('note_subjects/')) {
+              const subjKey = path.split('/')[1];
+              if (selectedNoteSubject === subjKey) { selectedNoteSubject = null; selectedNoteSection = null; }
+          } else if (path.startsWith('note_sections/')) {
+              const secKey = path.split('/')[1];
+              if (selectedNoteSection === secKey) selectedNoteSection = null;
+          }
+          await remove(ref(db, path));
+          alertMsg("Deleted", "Removed.");
+      } catch(e) { errHndl(e); }
   };
 
   window.openUsersList = () => {
@@ -1495,7 +1800,17 @@
           el.appendChild(chip);
       });
   }
-  function refreshForClass() { loadBatches(); loadSupabasePDFs(); loadNotes(); loadBanners(); loadToppers(); initCommunity(); }
+  function refreshForClass() {
+      selectedNoteSubject = null;
+      selectedNoteSection = null;
+      loadBatches();
+      loadSupabasePDFs();
+      loadNotes();
+      renderNotesExplorer();
+      loadBanners();
+      loadToppers();
+      initCommunity();
+  }
 
   function loadBanners() {
       onValue(ref(db, 'banners'), snap => {
@@ -1550,34 +1865,210 @@
           } else document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled for this class.</p>';
       });
   }
+
+  function initNotesHierarchyListeners() {
+      onValue(ref(db, 'note_subjects'), snap => {
+          const next = {};
+          snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
+          noteSubjectsData = next;
+          if (selectedNoteSubject && !noteSubjectsData[selectedNoteSubject]) {
+              selectedNoteSubject = null;
+              selectedNoteSection = null;
+          }
+          renderNotesExplorer();
+      });
+      onValue(ref(db, 'note_sections'), snap => {
+          const next = {};
+          snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
+          noteSectionsData = next;
+          if (selectedNoteSection && !noteSectionsData[selectedNoteSection]) {
+              selectedNoteSection = null;
+          }
+          renderNotesExplorer();
+      });
+      onValue(ref(db, 'note_items'), snap => {
+          const next = {};
+          snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
+          noteItemsData = next;
+          renderNotesExplorer();
+      });
+  }
+
   function loadNotes() {
       onValue(ref(db, 'notes'), snap => {
-          const d = document.getElementById('ui-notes'); d.innerHTML = '';
-          snap.forEach(c => {
-              let n = c.val();
-              if (!n) return;
-              if (n.class && n.class !== currentClass) return;
-              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${c.key}')">Del</button>` : '';
-              d.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNote('${escapeHtml(n.url||'')}')"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b></div>${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:22px; margin-left:8px;"></i></div>`;
-          });
-          if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted);">No notes for this class yet.</p>';
+          const next = {};
+          snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
+          legacyNotesData = next;
+          renderNotesExplorer();
       });
   }
   function loadSupabasePDFs() {
       onValue(ref(db, 'supabase_pdfs'), snap => {
-          const d = document.getElementById('ui-sb-pdfs'); d.innerHTML = '';
-          let count = 0;
-          snap.forEach(c => {
-              let p = c.val();
-              if (!p) return;
-              if (p.class && p.class !== currentClass) return;
-              count++;
-              const title = p.title || 'Untitled'; const sub = p.folder || 'General';
-              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('supabase_pdfs/${c.key}')">Del</button>` : '';
-              d.innerHTML += `<div class="pdf-item" onclick="openSupabasePDF('${escapeHtml(p.url)}', '${escapeHtml(title)}')"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}</div></div>${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
-          });
-          if (count === 0) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px; padding:10px;">No PDFs for this class yet.</p>';
+          const next = {};
+          snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
+          legacyPdfsData = next;
+          renderNotesExplorer();
       });
+  }
+
+  window.selectNoteSubject = (subjKey) => {
+      selectedNoteSubject = subjKey;
+      selectedNoteSection = null;
+      renderNotesExplorer();
+      pushNav();
+  };
+
+  window.selectNoteSection = (secKey) => {
+      selectedNoteSection = secKey;
+      renderNotesExplorer();
+      pushNav();
+  };
+
+  window.backToNotesRoot = () => {
+      selectedNoteSubject = null;
+      selectedNoteSection = null;
+      renderNotesExplorer();
+  };
+
+  window.backToNoteSubject = () => {
+      selectedNoteSection = null;
+      renderNotesExplorer();
+  };
+
+  window.openNoteItem = (itemId, url, title, isPdf) => {
+      if (savedOfflineMap[itemId]) {
+          openSavedInApp(itemId);
+          return;
+      }
+      if (!url || !/^https?:\/\//.test(url)) return alertMsg('Notice', 'No link or file attached.');
+      if (isPdf) openPDFViewer(url, title || 'PDF');
+      else openInApp(url, title || 'Note');
+  };
+
+  function renderNotesExplorer() {
+      const container = document.getElementById('ui-notes-explorer');
+      if (!container) return;
+
+      const classSubjects = Object.entries(noteSubjectsData)
+          .filter(([_, s]) => s && (!s.class || s.class === currentClass));
+
+      // Step 3: Inside a selected Section -> show items in that section
+      if (selectedNoteSubject && selectedNoteSection) {
+          const subjObj = noteSubjectsData[selectedNoteSubject] || { name: 'Subject' };
+          const secObj = noteSectionsData[selectedNoteSection] || { name: 'Section' };
+          const items = Object.entries(noteItemsData)
+              .filter(([_, it]) => it && (!it.class || it.class === currentClass) && it.subjectKey === selectedNoteSubject && it.sectionKey === selectedNoteSection);
+
+          let html = `<div class="notes-breadcrumb">
+              <button class="notes-back-chip" onclick="backToNotesRoot()">← Subjects</button>
+              <button class="notes-back-chip" onclick="backToNoteSubject()">← ${escapeHtml(subjObj.name)}</button>
+          </div>
+          <div class="notes-cat-heading"><i class="fa-solid fa-folder-open"></i> ${escapeHtml(subjObj.name)} › ${escapeHtml(secObj.name)}</div>`;
+
+          if (items.length === 0) {
+              html += `<p style="color:var(--text-muted); font-size:13px; padding:10px;">Is section me abhi koi note/PDF nahi hai.</p>`;
+          } else {
+              items.forEach(([key, it]) => {
+                  const isSaved = !!savedOfflineMap[key];
+                  const isPdf = !!(it.isPdf || it.type === 'pdf');
+                  const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('note_items/${key}')">Del</button>` : '';
+                  const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(it.title || 'Item')}', '${escapeHtml(subjObj.name)}', '${escapeHtml(secObj.name)}', '${escapeHtml(it.url || '')}', ${isPdf})">${isSaved ? '✓ Saved' : 'Download'}</button>`;
+                  html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(it.url || '')}', '${escapeHtml(it.title || 'Note')}', ${isPdf})">
+                      <div class="pdf-icon">${isPdf ? '📄' : (it.type === 'link' ? '🔗' : '📘')}</div>
+                      <div class="pdf-info">
+                          <div class="pdf-title">${escapeHtml(it.title || 'Untitled')}</div>
+                          <div class="pdf-sub">${escapeHtml(subjObj.name)} · ${escapeHtml(secObj.name)}${isSaved ? ' · In-App Saved' : ''}</div>
+                      </div>
+                      ${saveBtn}
+                      ${delBtn}
+                  </div>`;
+              });
+          }
+          container.innerHTML = html;
+          return;
+      }
+
+      // Step 2: Inside a selected Subject -> show Sections in that subject
+      if (selectedNoteSubject) {
+          const subjObj = noteSubjectsData[selectedNoteSubject] || { name: 'Subject' };
+          const sections = Object.entries(noteSectionsData)
+              .filter(([_, sec]) => sec && (!sec.class || sec.class === currentClass) && sec.subjectKey === selectedNoteSubject);
+
+          let html = `<div class="notes-breadcrumb">
+              <button class="notes-back-chip" onclick="backToNotesRoot()">← All Subjects</button>
+          </div>
+          <div class="notes-cat-heading"><i class="fa-solid fa-book-open"></i> ${escapeHtml(subjObj.name)} — Sections</div>`;
+
+          if (sections.length === 0) {
+              html += `<p style="color:var(--text-muted); font-size:13px; padding:10px;">Is subject me abhi koi section nahi hai.</p>`;
+          } else {
+              sections.forEach(([key, sec]) => {
+                  const cnt = Object.values(noteItemsData).filter(it => it && (!it.class || it.class === currentClass) && it.sectionKey === key).length;
+                  const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('note_sections/${key}')">Del</button>` : '';
+                  html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectNoteSection('${escapeHtml(key)}')">
+                      <div>
+                          <b>${escapeHtml(sec.name)}</b>
+                          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${cnt} item(s)</div>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:8px;">
+                          ${delBtn}
+                          <i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i>
+                      </div>
+                  </div>`;
+              });
+          }
+          container.innerHTML = html;
+          return;
+      }
+
+      // Step 1: Choose Subject first
+      let html = `<div class="notes-cat-heading"><i class="fa-solid fa-layer-group"></i> Choose Subject (${escapeHtml(currentClass)})</div>`;
+      if (classSubjects.length > 0) {
+          classSubjects.forEach(([key, subj]) => {
+              const secCount = Object.values(noteSectionsData).filter(sec => sec && (!sec.class || sec.class === currentClass) && sec.subjectKey === key).length;
+              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('note_subjects/${key}')">Del</button>` : '';
+              html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectNoteSubject('${escapeHtml(key)}')">
+                  <div>
+                      <b style="color:var(--primary); font-size:15px;">${escapeHtml(subj.name)}</b>
+                      <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${secCount} section(s)</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                      ${delBtn}
+                      <i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i>
+                  </div>
+              </div>`;
+          });
+      } else {
+          html += `<p style="color:var(--text-muted); font-size:13px; padding:8px 0;">Is class me abhi koi subject add nahi hua hai.</p>`;
+      }
+
+      // Keep existing legacy PDFs & Notes visible if present for backwards compatibility
+      const legacyPdfs = Object.entries(legacyPdfsData).filter(([_, p]) => p && (!p.class || p.class === currentClass));
+      const legacyNotes = Object.entries(legacyNotesData).filter(([_, n]) => n && (!n.class || n.class === currentClass));
+
+      if (legacyPdfs.length > 0) {
+          html += `<div class="notes-cat-heading">📚 PDF Notes</div>`;
+          legacyPdfs.forEach(([key, p]) => {
+              const title = p.title || 'Untitled';
+              const sub = p.folder || 'General';
+              const isSaved = !!savedOfflineMap[key];
+              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('supabase_pdfs/${key}')">Del</button>` : '';
+              const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(title)}', '${escapeHtml(sub)}', 'PDF Notes', '${escapeHtml(p.url || '')}', true)">${isSaved ? '✓ Saved' : 'Download'}</button>`;
+              html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(p.url || '')}', '${escapeHtml(title)}', true)"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}${isSaved ? ' · In-App Saved' : ''}</div></div>${saveBtn}${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
+          });
+      }
+
+      if (legacyNotes.length > 0) {
+          html += `<div class="notes-cat-heading">📄 Other Notes</div>`;
+          legacyNotes.forEach(([key, n]) => {
+              const isSaved = !!savedOfflineMap[key];
+              const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${key}')">Del</button>` : '';
+              const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(n.title || 'Note')}', '${escapeHtml(n.sub || 'General')}', 'Other Notes', '${escapeHtml(n.url || '')}', false)">${isSaved ? '✓ Saved' : 'Download'}</button>`;
+              html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(n.url || '')}', '${escapeHtml(n.title || 'Note')}', false)"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b>${isSaved ? '<div style="font-size:11px;color:var(--success);margin-top:2px;">In-App Saved</div>' : ''}</div><div style="display:flex;align-items:center;gap:6px;">${saveBtn}${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:20px; margin-left:4px;"></i></div></div>`;
+          });
+      }
+
+      container.innerHTML = html;
   }
 
   window.joinBatch = (link) => {
@@ -1634,6 +2125,30 @@
   }
 
   window.openSupabasePDF = async (url, title) => { openPDFViewer(url, title); };
+  async function openPDFViewerFromBlobUrl(blobUrl, title) {
+      document.getElementById('pdf-title').textContent = title || 'PDF';
+      document.getElementById('pdf-viewer').classList.add('active');
+      document.getElementById('pdf-loader').classList.add('active');
+      document.getElementById('pdf-pages').innerHTML = '';
+      renderedPages.clear();
+      pushNav();
+      if (pdfObserver) { pdfObserver.disconnect(); pdfObserver = null; }
+      try {
+          await loadPdfJs();
+          if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+          currentBlobUrl = blobUrl;
+          const pdf = await pdfjsLib.getDocument(currentBlobUrl).promise;
+          currentPDF = pdf; totalPages = pdf.numPages;
+          document.getElementById('pdf-loader').classList.remove('active');
+          await renderPDFPage(1);
+          if (totalPages >= 2) await renderPDFPage(2);
+          setupPDFObserver();
+      } catch (err) {
+          document.getElementById('pdf-loader').classList.remove('active');
+          document.getElementById('pdf-pages').innerHTML = `<p style="color:#f87171; padding:20px;">PDF render error: ${escapeHtml(err.message || '')}</p>`;
+      }
+  }
+
   async function openPDFViewer(url, title) {
       document.getElementById('pdf-title').textContent = title || 'PDF';
       document.getElementById('pdf-viewer').classList.add('active');
@@ -2190,6 +2705,7 @@
       if (el) el.classList.add('active');
       const t = {'home':'Alpha', 'batch':'Timetable', 'notes':'Library', 'community':'Classmates', 'profile':'Profile'};
       document.getElementById('head-title').innerText = t[tab];
+      if (tab === 'notes') renderNotesExplorer();
   };
 
   window.logout = async () => {
