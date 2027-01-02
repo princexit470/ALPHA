@@ -607,9 +607,10 @@
   let seenMsgKeysByRoom = {};
   let peersListUnsub = null;
 
-  // Notes Hierarchy & In-App Offline Downloads State
+  // Notes Hierarchy & In-App Offline Downloads State (Home + Saved Downloads Only)
   const OFFLINE_DB_NAME = 'alpha_offline_notes_v1';
   const OFFLINE_STORE = 'saved_files';
+  const HOME_OFFLINE_CACHE = 'alpha_home_offline_v1';
   let noteSubjectsData = {};
   let noteSectionsData = {};
   let noteItemsData = {};
@@ -622,6 +623,15 @@
   let savedTheme = localStorage.getItem('appThemeColor');
   if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
 
+  async function cacheHomeAndAppShell() {
+      try {
+          if (!('caches' in window)) return;
+          const cache = await caches.open(HOME_OFFLINE_CACHE);
+          const urls = [location.href, 'config.js', 'manifest.json', 'icon-192.png'];
+          await Promise.all(urls.map(u => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+      } catch (_) {}
+  }
+
   try {
       const cachedUser = JSON.parse(localStorage.getItem(USER_CACHE_KEY) || 'null');
       if (cachedUser && cachedUser.username) {
@@ -629,30 +639,25 @@
           uData = cachedUser;
           if (cachedUser.class) currentClass = cachedUser.class;
           initApp(cachedUser);
+      } else if (!navigator.onLine) {
+          // Allow offline home + menu access even without cached session
+          const fallbackUser = { name: 'Student', username: 'offline', class: '9th', stream: '-', medium: '-' };
+          uData = fallbackUser;
+          initApp(fallbackUser);
       }
   } catch(e) {}
 
   window.alertMsg = (title, msg) => {
-      document.getElementById('alert-title').innerText = title;
-      document.getElementById('alert-msg').innerText = msg;
+      document.getElementById('alert-title').innerText = title || 'Notice';
+      document.getElementById('alert-msg').innerText = msg || '';
       document.getElementById('sys-alert').style.display = 'flex';
   };
-  const errHndl = (e) => {
-      console.error(e);
-      let errMsg = e.message || "Action failed.";
-      if(e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
-          errMsg = "Email ya Password galat hai.";
-      } else if (e.code === 'auth/email-already-in-use') {
-          errMsg = "Ye email pehle se registered hai. Login karo ya password reset karo.";
-      } else if (e.code === 'auth/operation-not-allowed') {
-          errMsg = "Email/Password login disabled hai. Firebase Console me enable karo.";
-      } else if (e.code === 'auth/quota-exceeded' || e.code === 'auth/too-many-requests') {
-          errMsg = "Bahut zyada attempts. 5-10 minute wait karo, phir try karo.";
-      } else if (errMsg.includes("PERMISSION_DENIED")) {
-          errMsg = "Permission Denied: Firebase Database Rules update karo.";
-      }
-      alertMsg("Error", errMsg);
+
+  // Simple error handler without technical or server details
+  const errHndl = (_e) => {
+      alertMsg("Error", "Something went wrong.");
   };
+
   window.showAuth = (id) => {
       document.getElementById('main-app').style.display = 'none';
       document.getElementById('auth-screen').style.display = 'flex';
@@ -729,7 +734,7 @@
               }
           };
           req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error || new Error('IndexedDB error'));
+          req.onerror = () => reject(req.error || new Error('err'));
       });
   }
 
@@ -739,7 +744,7 @@
           const tx = idb.transaction(OFFLINE_STORE, 'readwrite');
           tx.objectStore(OFFLINE_STORE).put(record);
           tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error || new Error('Save failed'));
+          tx.onerror = () => reject(tx.error || new Error('err'));
       });
   }
 
@@ -749,7 +754,7 @@
           const tx = idb.transaction(OFFLINE_STORE, 'readonly');
           const req = tx.objectStore(OFFLINE_STORE).getAll();
           req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => reject(req.error || new Error('Read failed'));
+          req.onerror = () => reject(req.error || new Error('err'));
       });
   }
 
@@ -759,7 +764,7 @@
           const tx = idb.transaction(OFFLINE_STORE, 'readwrite');
           tx.objectStore(OFFLINE_STORE).delete(id);
           tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error || new Error('Delete failed'));
+          tx.onerror = () => reject(tx.error || new Error('err'));
       });
   }
 
@@ -782,18 +787,46 @@
       } catch (_) {}
   }
 
+  function fetchBlobWithXhrOrFetch(url) {
+      return new Promise((resolve, reject) => {
+          fetch(url, { mode: 'cors' })
+              .then(res => {
+                  if (!res.ok) throw new Error('err');
+                  return res.blob();
+              })
+              .then(resolve)
+              .catch(() => {
+                  try {
+                      const xhr = new XMLHttpRequest();
+                      xhr.open('GET', url, true);
+                      xhr.responseType = 'blob';
+                      xhr.onload = () => {
+                          if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
+                          else reject(new Error('err'));
+                      };
+                      xhr.onerror = () => reject(new Error('err'));
+                      xhr.send();
+                  } catch (e) {
+                      reject(e);
+                  }
+              });
+      });
+  }
+
   window.saveNoteInApp = async (itemId, title, subject, section, url, isPdf) => {
-      if (!url || !/^https?:\/\//.test(url)) return alertMsg('Notice', 'File URL available nahi hai.');
+      const cleanTitle = title || 'file';
+      if (!url || !/^https?:\/\//.test(url)) {
+          return alertMsg('Error', 'File not available.');
+      }
       try {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error('File fetch failed (' + res.status + ')');
-          const blob = await res.blob();
-          if (blob.size > 25 * 1024 * 1024) return alertMsg('Limit', 'File 25 MB se badi hai.');
+          await cacheHomeAndAppShell();
+          const blob = await fetchBlobWithXhrOrFetch(url);
+          if (!blob || blob.size === 0) throw new Error('err');
           await saveFileInApp({
               id: itemId,
-              title: title || 'Document',
+              title: cleanTitle,
               subject: subject || 'General',
-              section: section || 'Notes',
+              section: section || 'General',
               url,
               isPdf: !!isPdf,
               mimeType: blob.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
@@ -801,9 +834,9 @@
               savedAt: Date.now()
           });
           await refreshOfflineDownloadsMeta();
-          alertMsg('Saved In App', `"${title}" aapke My Downloads me save ho gaya hai (sirf app ke andar khulega).`);
-      } catch (e) {
-          errHndl(e);
+          alertMsg('Downloaded', `${cleanTitle} downloaded`);
+      } catch (_e) {
+          alertMsg('Error', 'Download failed.');
       }
   };
 
@@ -811,7 +844,7 @@
       try {
           const items = await getAllSavedFilesInApp();
           const rec = items.find(x => x.id === itemId);
-          if (!rec || !rec.blob) return alertMsg('Notice', 'Saved file nahi mili.');
+          if (!rec || !rec.blob) return alertMsg('Error', 'File not found.');
           const blobUrl = URL.createObjectURL(rec.blob);
           const lower = (rec.mimeType || '').toLowerCase();
           if (rec.isPdf || lower.includes('pdf') || /\.pdf$/i.test(rec.title || '')) {
@@ -819,8 +852,8 @@
           } else {
               openInApp(blobUrl, rec.title || 'File');
           }
-      } catch (e) {
-          errHndl(e);
+      } catch (_e) {
+          alertMsg('Error', 'Cannot open file.');
       }
   };
 
@@ -829,8 +862,8 @@
           await deleteSavedFileInApp(itemId);
           await refreshOfflineDownloadsMeta();
           renderMyDownloadsList();
-      } catch (e) {
-          errHndl(e);
+      } catch (_e) {
+          alertMsg('Error', 'Could not remove.');
       }
   };
 
@@ -839,7 +872,7 @@
       if (!body) return;
       const list = Object.values(savedOfflineMap).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
       if (list.length === 0) {
-          body.innerHTML = '<p style="color:var(--text-muted); text-align:center; margin-top:20px;">Koi downloaded note nahi hai. Notes me Save dabakar yahan add karein.</p>';
+          body.innerHTML = '<p style="color:var(--text-muted); text-align:center; margin-top:20px;">No downloaded files.</p>';
           return;
       }
       const grouped = {};
@@ -856,13 +889,13 @@
           html += `<div class="card" style="margin-bottom:14px;">
               <h4 style="color:var(--primary); margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:6px;"><i class="fa-solid fa-book"></i> ${escapeHtml(subj)}</h4>`;
           Object.keys(grouped[subj]).sort().forEach(sec => {
-              html += `<div class="notes-cat-heading"><i class="fa-solid fa-folder-open"></i> Category: ${escapeHtml(sec)}</div>`;
+              html += `<div class="notes-cat-heading"><i class="fa-solid fa-folder-open"></i> ${escapeHtml(sec)}</div>`;
               grouped[subj][sec].forEach(it => {
                   html += `<div class="pdf-item" style="margin-bottom:8px;" onclick="openSavedInApp('${escapeHtml(it.id)}')">
                       <div class="pdf-icon">${it.isPdf ? '📄' : '📘'}</div>
                       <div class="pdf-info">
                           <div class="pdf-title">${escapeHtml(it.title)}</div>
-                          <div class="pdf-sub">${escapeHtml(subj)} › ${escapeHtml(sec)} · In-App Only</div>
+                          <div class="pdf-sub">${escapeHtml(subj)} › ${escapeHtml(sec)}</div>
                       </div>
                       <button class="del-mini" onclick="event.stopPropagation(); removeSavedInApp('${escapeHtml(it.id)}')">Remove</button>
                   </div>`;
@@ -918,13 +951,13 @@
 
   // ===== MUTE & 3-DOT MENU =====
   function listenBlockedUsers() {
-      if (!uData || !uData.username) return;
+      if (!uData || !uData.username || uData.username === 'offline') return;
       onValue(ref(db, `blocked_users/${uData.username}`), snap => {
           const nextSet = new Set();
           snap.forEach(c => { if (c.val()) nextSet.add(c.key); });
           blockedPeers = nextSet;
           syncBlockMenuLabel();
-      });
+      }, () => {});
   }
 
   function syncBlockMenuLabel() {
@@ -949,7 +982,7 @@
       closeChatMoreMenu();
       if (!peer) return;
       const body = document.getElementById('peer-profile-body');
-      body.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Loading profile...</p>';
+      body.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Loading...</p>';
       document.getElementById('peer-profile-modal').style.display = 'flex';
       pushNav();
       try {
@@ -959,19 +992,19 @@
           }
           const uSnap = await get(ref(db, 'usernames/' + peer));
           if (!uSnap.exists()) {
-              body.innerHTML = `<div class="card" style="text-align:center;"><b>@${escapeHtml(peer)}</b><p style="color:var(--text-muted); margin-top:8px;">Profile details unavailable.</p></div>`;
+              body.innerHTML = `<div class="card" style="text-align:center;"><b>@${escapeHtml(peer)}</b></div>`;
               return;
           }
           const uid = uSnap.val();
           const pSnap = await get(ref(db, 'users/' + uid));
           if (!pSnap.exists()) {
-              body.innerHTML = `<div class="card" style="text-align:center;"><b>@${escapeHtml(peer)}</b><p style="color:var(--text-muted); margin-top:8px;">Profile details unavailable.</p></div>`;
+              body.innerHTML = `<div class="card" style="text-align:center;"><b>@${escapeHtml(peer)}</b></div>`;
               return;
           }
           const p = pSnap.val();
           body.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div class="avatar-circle" style="width:85px; height:85px; font-size:38px; margin:0 auto 12px;">${escapeHtml((p.name || peer)[0].toUpperCase())}</div><h3 style="color:var(--text-color);">${escapeHtml(p.name || peer)}</h3><p style="color:var(--primary); font-weight:bold;">@${escapeHtml(p.username || peer)}</p></div><div class="card"><div class="detail-row"><span class="detail-label">Class</span><span class="detail-value">${escapeHtml(p.class || '-')}</span></div><div class="detail-row"><span class="detail-label">Stream</span><span class="detail-value">${escapeHtml(p.stream || '-')}</span></div><div class="detail-row"><span class="detail-label">Medium</span><span class="detail-value">${escapeHtml(p.medium || '-')}</span></div></div>`;
-      } catch (e) {
-          body.innerHTML = `<p style="color:var(--danger); text-align:center;">${escapeHtml(e.message || 'Failed to load profile')}</p>`;
+      } catch (_e) {
+          body.innerHTML = `<p style="color:var(--danger); text-align:center;">Error loading profile.</p>`;
       }
   };
 
@@ -990,7 +1023,7 @@
               await set(ref(db, `blocked_users/${uData.username}/${peer}`), true);
               blockedPeers.add(peer);
               syncBlockMenuLabel();
-              alertMsg("Muted", `@${peer} muted. Ab is user ke messages ka notification nahi aayega.`);
+              alertMsg("Muted", `@${peer} muted.`);
           }
       } catch (e) {
           errHndl(e);
@@ -1014,9 +1047,9 @@
           if (choice.outcome === 'accepted') installMenuItem.classList.add('install-hidden');
       } else {
           const ua = navigator.userAgent;
-          let msg = "Browser menu (⋮) → 'Install app' click karein.";
-          if (/iPhone|iPad|iPod/i.test(ua)) msg = "Safari Share (⬆️) → 'Add to Home Screen' click karein.";
-          else if (/Android/i.test(ua)) msg = "Chrome menu (⋮) → 'Install app' click karein.";
+          let msg = "Browser menu → Install app.";
+          if (/iPhone|iPad|iPod/i.test(ua)) msg = "Share → Add to Home Screen.";
+          else if (/Android/i.test(ua)) msg = "Browser menu → Install app.";
           alertMsg("Install App", msg);
       }
   };
@@ -1078,11 +1111,9 @@
               return;
           }
           if (txt.includes("errors") || txt.includes("error")) {
-              alertMsg("Push Error", txt);
+              alertMsg("Error", "Notification failed.");
           }
-      } catch (e) {
-          console.error("Push error:", e);
-      }
+      } catch (_e) {}
   }
 
   async function notifyContentUpdate(targetClass, title, msg) {
@@ -1136,7 +1167,7 @@
 
   window.shareApp = async () => {
       if (navigator.share) { try { await navigator.share({ title: 'Alpha', text: 'Join Alpha!', url: location.href }); } catch(e) {} }
-      else { try { await navigator.clipboard.writeText(location.href); alertMsg("Share", "Link copied!"); } catch(e) { alertMsg("Share", location.href); } }
+      else { try { await navigator.clipboard.writeText(location.href); alertMsg("Share", "Link copied."); } catch(e) { alertMsg("Share", location.href); } }
   };
 
   function escapeHtml(str) {
@@ -1172,10 +1203,10 @@
           xhr.onload = () => {
               if (xhr.status >= 200 && xhr.status < 300) {
                   try { resolve(JSON.parse(xhr.responseText).secure_url); }
-                  catch(e) { reject(new Error('Invalid response')); }
-              } else reject(new Error('Upload failed: ' + xhr.status));
+                  catch(_e) { reject(new Error('err')); }
+              } else reject(new Error('err'));
           };
-          xhr.onerror = () => reject(new Error('Network error'));
+          xhr.onerror = () => reject(new Error('err'));
           const fd = new FormData();
           fd.append('file', file);
           fd.append('upload_preset', CFG.CLOUDINARY_UPLOAD_PRESET);
@@ -1188,7 +1219,7 @@
       return Promise.race([
           promise,
           new Promise((_, reject) =>
-              setTimeout(() => reject(new Error("Firebase Realtime Database respond nahi kar raha! Apni config.js me 'databaseURL' check karo.")), ms)
+              setTimeout(() => reject(new Error("err")), ms)
           )
       ]);
   }
@@ -1201,6 +1232,12 @@
               localStorage.removeItem(USER_CACHE_KEY);
               appInitialized = false;
               isAdmin = false;
+              if (!navigator.onLine) {
+                  const fallbackUser = { name: 'Student', username: 'offline', class: '9th', stream: '-', medium: '-' };
+                  uData = fallbackUser;
+                  initApp(fallbackUser);
+                  return;
+              }
               showAuth('step-login');
               return;
           }
@@ -1236,10 +1273,13 @@
                   showAuth('step-setup');
               }
           }
-      } catch (err) {
-          console.error("Auth state error:", err);
-          if (!appInitialized) {
-              errHndl(err);
+      } catch (_err) {
+          if (!appInitialized && !navigator.onLine) {
+              const fallbackUser = { name: 'Student', username: 'offline', class: '9th', stream: '-', medium: '-' };
+              uData = fallbackUser;
+              initApp(fallbackUser);
+          } else if (!appInitialized) {
+              alertMsg("Error", "Login failed.");
               showAuth('step-login');
           }
       } finally {
@@ -1261,8 +1301,8 @@
       try {
           const res = await signInWithEmailAndPassword(auth, e, p);
           await handleAuthUser(res.user, false);
-      } catch (er) {
-          errHndl(er);
+      } catch (_er) {
+          alertMsg("Error", "Invalid email or password.");
       } finally {
           if (btn) { btn.disabled = false; btn.innerText = "Login Securely"; }
       }
@@ -1274,12 +1314,12 @@
       if (!e || !p) return alertMsg("Error", "Enter email and password.");
       if (p.length < 6) return alertMsg("Error", "Password must be 6+ chars.");
       const btn = document.querySelector('#step-signup .btn');
-      if (btn) { btn.disabled = true; btn.innerText = "Creating account..."; }
+      if (btn) { btn.disabled = true; btn.innerText = "Registering..."; }
       try {
           const res = await createUserWithEmailAndPassword(auth, e, p);
           await handleAuthUser(res.user, true);
-      } catch (er) {
-          errHndl(er);
+      } catch (_er) {
+          alertMsg("Error", "Registration failed.");
       } finally {
           if (btn) { btn.disabled = false; btn.innerText = "Register"; }
       }
@@ -1297,12 +1337,12 @@
           const m = document.getElementById('set-medium').value;
 
           if (!n || !u || !c || !s || !m) return alertMsg("Error", "Fill all details.");
-          if (!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Username: 3-20 chars (a-z, 0-9, _ only — capital letters allowed nahi).");
-          if (!auth.currentUser) return alertMsg("Error", "No current user! Login again.");
+          if (!/^[a-z0-9_]{3,20}$/.test(u)) return alertMsg("Error", "Invalid username.");
+          if (!auth.currentUser) return alertMsg("Error", "Please login again.");
 
           const uid = auth.currentUser.uid;
           const snap = await dbWithTimeout(get(ref(db, 'usernames/' + u)));
-          if (snap.exists() && snap.val() !== uid) return alertMsg("Error", "Username already taken!");
+          if (snap.exists() && snap.val() !== uid) return alertMsg("Error", "Username taken.");
 
           const obj = { name: n, username: u, class: c, stream: s, medium: m, email: auth.currentUser.email, uid, feeTotal: 0, feePaid: 0 };
           await dbWithTimeout(set(ref(db, 'users/' + uid), obj));
@@ -1312,8 +1352,8 @@
           uData = obj;
           localStorage.setItem(USER_CACHE_KEY, JSON.stringify(obj));
           initApp(obj);
-      } catch (err) {
-          errHndl(err);
+      } catch (_err) {
+          alertMsg("Error", "Could not save profile.");
       } finally {
           if (btn) { btn.disabled = false; btn.innerText = "Finish & Start"; }
       }
@@ -1331,11 +1371,12 @@
           document.getElementById('splash-screen').style.display = 'none';
           populateProfileUI();
           setupAdminUI();
+          cacheHomeAndAppShell();
           if (isAdmin && auth.currentUser) set(ref(db, 'admins/' + auth.currentUser.uid), true).catch(() => {});
 
           window.OneSignalDeferred = window.OneSignalDeferred || [];
           OneSignalDeferred.push(async function(OneSignal) {
-              if (data && data.username) {
+              if (data && data.username && data.username !== 'offline') {
                   await OneSignal.login(data.username);
                   if (data.class) OneSignal.User.addTag("class", data.class);
                   await syncOneSignalPermission(OneSignal, data.username);
@@ -1348,7 +1389,7 @@
               }
           });
 
-          Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotesHierarchyListeners(), initNotificationSystem() ]).catch(e => console.error('Data load err:', e));
+          Promise.all([ loadBanners(), loadToppers(), loadBatches(), loadNotes(), loadSupabasePDFs(), initNotesHierarchyListeners(), initNotificationSystem() ]).catch(() => {});
           refreshOfflineDownloadsMeta();
           initCommunity();
           listenBlockedUsers();
@@ -1358,9 +1399,7 @@
           updateChatBadge();
           listenAllChats();
           setupTextareaAutoResize();
-      } catch(err) {
-          console.error("initApp error:", err);
-      }
+      } catch(_err) {}
   }
 
   function setupTextareaAutoResize() {
@@ -1393,14 +1432,14 @@
   function getSubjectsForClassHtml(cls, selectedKey) {
       const list = Object.entries(noteSubjectsData)
           .filter(([_, s]) => s && (!s.class || s.class === cls));
-      if (list.length === 0) return `<option value="">Pehle Subject banayein</option>`;
+      if (list.length === 0) return `<option value="">Create subject first</option>`;
       return list.map(([k, s]) => `<option value="${escapeHtml(k)}" ${k === selectedKey ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
   }
 
   function getSectionsForSubjectHtml(cls, subjKey, selectedSecKey) {
       const list = Object.entries(noteSectionsData)
           .filter(([_, sec]) => sec && (!sec.class || sec.class === cls) && (!subjKey || sec.subjectKey === subjKey));
-      if (list.length === 0) return `<option value="">Pehle Section banayein</option>`;
+      if (list.length === 0) return `<option value="">Create section first</option>`;
       return list.map(([k, sec]) => `<option value="${escapeHtml(k)}" ${k === selectedSecKey ? 'selected' : ''}>${escapeHtml(sec.name)}</option>`).join('');
   }
 
@@ -1486,7 +1525,7 @@
           const barClass = u.status === 'done' ? 'done' : (u.status === 'failed' ? 'fail' : '');
           const statusText = u.status === 'done' ? '✅ Done' : (u.status === 'failed' ? '❌ Failed' : (u.status === 'uploading' ? `Uploading ${pct}%` : '⏳ Pending'));
           const statusColor = u.status === 'done' ? 'var(--success)' : (u.status === 'failed' ? 'var(--danger)' : 'var(--primary)');
-          body.innerHTML += `<div class="upload-row"><div class="u-name"><span>${escapeHtml(u.name)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.type)}</span></div><div class="upload-bar"><div class="upload-bar-fill ${barClass}" style="width:${pct}%"></div></div><div class="u-status" style="color:${statusColor};">${statusText}${u.error ? ' — ' + escapeHtml(u.error) : ''}</div></div>`;
+          body.innerHTML += `<div class="upload-row"><div class="u-name"><span>${escapeHtml(u.name)}</span><span style="font-size:11px;color:var(--text-muted);">${escapeHtml(u.type)}</span></div><div class="upload-bar"><div class="upload-bar-fill ${barClass}" style="width:${pct}%"></div></div><div class="u-status" style="color:${statusColor};">${statusText}</div></div>`;
       });
   }
   window.openUploadsModal = () => {
@@ -1499,7 +1538,7 @@
 
   async function startBackgroundUpload(file, type, meta, onDone, onFail) {
       if (file.size > MAX_FILE_BYTES) {
-          alertMsg("File Too Large", `Send less than ${MAX_FILE_MB} MB file.`);
+          alertMsg("Error", `Max size ${MAX_FILE_MB} MB.`);
           return;
       }
       const id = 'up_' + (++uploadSeq);
@@ -1510,11 +1549,11 @@
           const url = await uploadToCloudinary(file, (pct) => { item.progress = pct; renderUploadsUI(); });
           item.progress = 100; item.status = 'done'; renderUploadsUI();
           if (onDone) await onDone(url);
-          alertMsg("Success", `${type} upload ho gaya!`);
-      } catch(e) {
-          item.status = 'failed'; item.error = e.message || 'Upload failed'; renderUploadsUI();
-          alertMsg("Upload Failed", item.error);
-          if (onFail) onFail(e);
+          alertMsg("Success", "Uploaded.");
+      } catch(_e) {
+          item.status = 'failed'; renderUploadsUI();
+          alertMsg("Error", "Upload failed.");
+          if (onFail) onFail();
       }
   }
 
@@ -1577,7 +1616,7 @@
               const cls = document.getElementById('f-nsec-class').value;
               const subjectKey = document.getElementById('f-nsec-subject').value;
               const name = document.getElementById('f-nsec-name').value.trim();
-              if (!subjectKey) return alertMsg("Error", "Pehle ek subject select karein.");
+              if (!subjectKey) return alertMsg("Error", "Select subject.");
               if (!name) return alertMsg("Error", "Section name required.");
               await push(ref(db, 'note_sections'), { name, subjectKey, class: cls, ts: Date.now() });
           } else if (type === 'note_item') {
@@ -1588,8 +1627,8 @@
               const itemType = document.getElementById('f-nitem-type').value;
               const fileEl = document.getElementById('f-nitem-file');
               const url = document.getElementById('f-nitem-url').value.trim();
-              if (!subjectKey) return alertMsg("Error", "Subject select karein.");
-              if (!sectionKey) return alertMsg("Error", "Section select karein.");
+              if (!subjectKey) return alertMsg("Error", "Select subject.");
+              if (!sectionKey) return alertMsg("Error", "Select section.");
               if (!title) return alertMsg("Error", "Title required.");
               const subjectName = noteSubjectsData[subjectKey]?.name || 'General';
               const sectionName = noteSectionsData[sectionKey]?.name || 'Notes';
@@ -1604,7 +1643,7 @@
                   });
                   return;
               }
-              if (!url) return alertMsg("Error", "File ya Link/URL required.");
+              if (!url) return alertMsg("Error", "File or URL required.");
               const isPdf = itemType === 'pdf' || /\.pdf(\?|$)/i.test(url);
               await push(ref(db, 'note_items'), { ...meta, url, isPdf, ts: Date.now() });
               await notifyContentUpdate(cls, `New ${subjectName} (${sectionName})`, title);
@@ -1650,7 +1689,7 @@
               await notifyContentUpdate(cls, 'New PDF: ' + title, folder);
           }
           closeAdminForm();
-          alertMsg("Success", "Added successfully!");
+          alertMsg("Success", "Added.");
       } catch(e) { errHndl(e); }
   };
 
@@ -1676,7 +1715,7 @@
       document.getElementById('users-list-modal').style.display = 'flex';
       pushNav();
       const body = document.getElementById('users-list-body');
-      body.innerHTML = '<p style="color:var(--text-muted);">Loading users...</p>';
+      body.innerHTML = '<p style="color:var(--text-muted);">Loading...</p>';
       onValue(ref(db, 'users'), snap => {
           body.innerHTML = '';
           let count = 0;
@@ -1689,7 +1728,7 @@
               body.innerHTML += `<div class="chat-row" onclick="openUserDetail('${escapeHtml(u.username)}')" style="margin-bottom:10px;"><div class="avatar-circle">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><div style="flex:1;"><b style="color:var(--text-color);">${escapeHtml(u.name)}</b><div style="font-size:12px;color:var(--text-muted);">@${escapeHtml(u.username)} · ${escapeHtml(u.class)}</div></div>${feeBadge}</div>`;
           });
           if (count === 0) body.innerHTML = '<p style="color:var(--text-muted);">No users yet.</p>';
-      }, { onlyOnce: true });
+      }, () => {}, { onlyOnce: true });
   };
 
   window.openUserDetail = async (username) => {
@@ -1698,7 +1737,7 @@
       if (!snap.exists()) return alertMsg("Error", "User not found.");
       const uid = snap.val();
       const userSnap = await get(ref(db, 'users/' + uid));
-      if (!userSnap.exists()) return alertMsg("Error", "User data missing.");
+      if (!userSnap.exists()) return alertMsg("Error", "User not found.");
       const u = userSnap.val();
       const pending = (u.feeTotal || 0) - (u.feePaid || 0);
       const body = document.getElementById('user-detail-body');
@@ -1710,7 +1749,7 @@
   window.updateUserFee = async (uid) => {
       const total = Number(document.getElementById('fee-total').value) || 0;
       const paid = Number(document.getElementById('fee-paid').value) || 0;
-      try { await update(ref(db, 'users/' + uid), { feeTotal: total, feePaid: paid }); alertMsg("Success", "Fee updated!"); } catch(e) { errHndl(e); }
+      try { await update(ref(db, 'users/' + uid), { feeTotal: total, feePaid: paid }); alertMsg("Success", "Updated."); } catch(e) { errHndl(e); }
   };
 
   window.sendUserNotification = async (uid, username) => {
@@ -1720,24 +1759,24 @@
       try {
           await push(ref(db, `user_notifications/${uid}`), { title, msg, ts: Date.now() });
           sendOneSignalPush({ username, title, message: msg });
-          alertMsg("Sent", "Notification sent to @" + username);
+          alertMsg("Sent", "Sent.");
           document.getElementById('user-notif-title').value = '';
           document.getElementById('user-notif-msg').value = '';
       } catch(e) { errHndl(e); }
   };
 
   window.sendFeeReminder = async (uid, username, pending) => {
-      const msg = `Aapki fee ₹${pending} pending hai. Kripya jaldi jama karein.`;
+      const msg = `Fee ₹${pending} due.`;
       try {
           await push(ref(db, `user_notifications/${uid}`), { title: 'Fee Reminder', msg, ts: Date.now() });
           sendOneSignalPush({ username, title: 'Fee Reminder', message: msg });
-          alertMsg("Sent", "Fee reminder sent to @" + username);
+          alertMsg("Sent", "Sent.");
       } catch(e) { errHndl(e); }
   };
 
   window.blockUser = async (uid, username) => {
       if (!confirm(`Mute @${username}?`)) return;
-      try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Muted", "@" + username + " muted."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
+      try { await remove(ref(db, 'users/' + uid)); await remove(ref(db, 'usernames/' + username)); alertMsg("Muted", "User muted."); closeModal('user-detail-modal'); } catch(e) { errHndl(e); }
   };
 
   window.sendAdminNotification = async () => {
@@ -1748,7 +1787,7 @@
       try {
           await push(ref(db, 'notifications'), { title: t, msg: m, targetClass, ts: Date.now() });
           sendOneSignalPush({ targetClass, title: t, message: m });
-          alertMsg("Sent", "Notification sent!");
+          alertMsg("Sent", "Sent.");
           document.getElementById('notif-title').value = '';
           document.getElementById('notif-msg').value = '';
       } catch(e) { errHndl(e); }
@@ -1757,7 +1796,7 @@
   window.deleteNotification = async (key) => {
       if (!isAdmin) return;
       if (!confirm("Delete this notification?")) return;
-      try { await remove(ref(db, 'notifications/' + key)); alertMsg("Deleted", "Notification removed."); } catch(e) { errHndl(e); }
+      try { await remove(ref(db, 'notifications/' + key)); alertMsg("Deleted", "Removed."); } catch(e) { errHndl(e); }
   };
 
   function populateProfileUI() {
@@ -1832,7 +1871,7 @@
                   else if(act) { act.classList.remove('active'); sl.firstChild.classList.add('active'); }
               }, 3500);
           }
-      });
+      }, () => {});
   }
   function loadToppers() {
       onValue(ref(db, 'toppers'), snap => {
@@ -1845,7 +1884,7 @@
               d.innerHTML += `<div class="topper-box">${delBtn}<img src="${escapeHtml(t.url)}"><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.score)}</small></div>`;
           });
           if (!d.innerHTML) d.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No toppers for this class.</p>';
-      });
+      }, () => {});
   }
   function loadBatches() {
       onValue(ref(db, 'batches'), snap => {
@@ -1863,7 +1902,7 @@
               const delBtn = isAdmin ? `<button class="del-mini" style="margin-top:8px;" onclick="deleteItem('batches/${firstKey}')">Delete</button>` : '';
               document.getElementById('ui-next-batch').innerHTML = `<div class="card" style="border-left:5px solid var(--primary);"><b>${escapeHtml(first.sub)}</b><p style="color:var(--text-muted); font-size:12px; margin-top:5px;">${escapeHtml(first.time)}</p><button class="btn" style="padding:10px;" onclick="joinBatch('${escapeHtml(first.link||'')}')">Join Class</button>${delBtn}</div>`;
           } else document.getElementById('ui-next-batch').innerHTML = '<p style="color:var(--text-muted);">No live class scheduled for this class.</p>';
-      });
+      }, () => {});
   }
 
   function initNotesHierarchyListeners() {
@@ -1876,7 +1915,7 @@
               selectedNoteSection = null;
           }
           renderNotesExplorer();
-      });
+      }, () => {});
       onValue(ref(db, 'note_sections'), snap => {
           const next = {};
           snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
@@ -1885,13 +1924,13 @@
               selectedNoteSection = null;
           }
           renderNotesExplorer();
-      });
+      }, () => {});
       onValue(ref(db, 'note_items'), snap => {
           const next = {};
           snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
           noteItemsData = next;
           renderNotesExplorer();
-      });
+      }, () => {});
   }
 
   function loadNotes() {
@@ -1900,7 +1939,7 @@
           snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
           legacyNotesData = next;
           renderNotesExplorer();
-      });
+      }, () => {});
   }
   function loadSupabasePDFs() {
       onValue(ref(db, 'supabase_pdfs'), snap => {
@@ -1908,7 +1947,7 @@
           snap.forEach(c => { if (c.val()) next[c.key] = c.val(); });
           legacyPdfsData = next;
           renderNotesExplorer();
-      });
+      }, () => {});
   }
 
   window.selectNoteSubject = (subjKey) => {
@@ -1940,7 +1979,7 @@
           openSavedInApp(itemId);
           return;
       }
-      if (!url || !/^https?:\/\//.test(url)) return alertMsg('Notice', 'No link or file attached.');
+      if (!url || !/^https?:\/\//.test(url)) return alertMsg('Error', 'File not available.');
       if (isPdf) openPDFViewer(url, title || 'PDF');
       else openInApp(url, title || 'Note');
   };
@@ -1966,7 +2005,7 @@
           <div class="notes-cat-heading"><i class="fa-solid fa-folder-open"></i> ${escapeHtml(subjObj.name)} › ${escapeHtml(secObj.name)}</div>`;
 
           if (items.length === 0) {
-              html += `<p style="color:var(--text-muted); font-size:13px; padding:10px;">Is section me abhi koi note/PDF nahi hai.</p>`;
+              html += `<p style="color:var(--text-muted); font-size:13px; padding:10px;">No items in this section.</p>`;
           } else {
               items.forEach(([key, it]) => {
                   const isSaved = !!savedOfflineMap[key];
@@ -1977,7 +2016,7 @@
                       <div class="pdf-icon">${isPdf ? '📄' : (it.type === 'link' ? '🔗' : '📘')}</div>
                       <div class="pdf-info">
                           <div class="pdf-title">${escapeHtml(it.title || 'Untitled')}</div>
-                          <div class="pdf-sub">${escapeHtml(subjObj.name)} · ${escapeHtml(secObj.name)}${isSaved ? ' · In-App Saved' : ''}</div>
+                          <div class="pdf-sub">${escapeHtml(subjObj.name)} · ${escapeHtml(secObj.name)}${isSaved ? ' · Saved' : ''}</div>
                       </div>
                       ${saveBtn}
                       ${delBtn}
@@ -2000,7 +2039,7 @@
           <div class="notes-cat-heading"><i class="fa-solid fa-book-open"></i> ${escapeHtml(subjObj.name)} — Sections</div>`;
 
           if (sections.length === 0) {
-              html += `<p style="color:var(--text-muted); font-size:13px; padding:10px;">Is subject me abhi koi section nahi hai.</p>`;
+              html += `<p style="color:var(--text-muted); font-size:13px; padding:10px;">No sections in this subject.</p>`;
           } else {
               sections.forEach(([key, sec]) => {
                   const cnt = Object.values(noteItemsData).filter(it => it && (!it.class || it.class === currentClass) && it.sectionKey === key).length;
@@ -2039,10 +2078,10 @@
               </div>`;
           });
       } else {
-          html += `<p style="color:var(--text-muted); font-size:13px; padding:8px 0;">Is class me abhi koi subject add nahi hua hai.</p>`;
+          html += `<p style="color:var(--text-muted); font-size:13px; padding:8px 0;">No subjects added yet.</p>`;
       }
 
-      // Keep existing legacy PDFs & Notes visible if present for backwards compatibility
+      // Keep existing legacy PDFs & Notes visible if present
       const legacyPdfs = Object.entries(legacyPdfsData).filter(([_, p]) => p && (!p.class || p.class === currentClass));
       const legacyNotes = Object.entries(legacyNotesData).filter(([_, n]) => n && (!n.class || n.class === currentClass));
 
@@ -2054,7 +2093,7 @@
               const isSaved = !!savedOfflineMap[key];
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('supabase_pdfs/${key}')">Del</button>` : '';
               const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(title)}', '${escapeHtml(sub)}', 'PDF Notes', '${escapeHtml(p.url || '')}', true)">${isSaved ? '✓ Saved' : 'Download'}</button>`;
-              html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(p.url || '')}', '${escapeHtml(title)}', true)"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}${isSaved ? ' · In-App Saved' : ''}</div></div>${saveBtn}${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
+              html += `<div class="pdf-item" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(p.url || '')}', '${escapeHtml(title)}', true)"><div class="pdf-icon">📄</div><div class="pdf-info"><div class="pdf-title">${escapeHtml(title)}</div><div class="pdf-sub">${escapeHtml(sub)}${isSaved ? ' · Saved' : ''}</div></div>${saveBtn}${delBtn}<i class="fa-solid fa-chevron-right" style="color:var(--text-muted);"></i></div>`;
           });
       }
 
@@ -2064,7 +2103,7 @@
               const isSaved = !!savedOfflineMap[key];
               const delBtn = isAdmin ? `<button class="del-mini" onclick="event.stopPropagation(); deleteItem('notes/${key}')">Del</button>` : '';
               const saveBtn = `<button class="dl-save-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); saveNoteInApp('${escapeHtml(key)}', '${escapeHtml(n.title || 'Note')}', '${escapeHtml(n.sub || 'General')}', 'Other Notes', '${escapeHtml(n.url || '')}', false)">${isSaved ? '✓ Saved' : 'Download'}</button>`;
-              html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(n.url || '')}', '${escapeHtml(n.title || 'Note')}', false)"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b>${isSaved ? '<div style="font-size:11px;color:var(--success);margin-top:2px;">In-App Saved</div>' : ''}</div><div style="display:flex;align-items:center;gap:6px;">${saveBtn}${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:20px; margin-left:4px;"></i></div></div>`;
+              html += `<div class="card" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openNoteItem('${escapeHtml(key)}', '${escapeHtml(n.url || '')}', '${escapeHtml(n.title || 'Note')}', false)"><div style="flex:1;"><small style="color:var(--primary); display:block; font-weight:bold;">${escapeHtml(n.sub)}</small><b>${escapeHtml(n.title)}</b>${isSaved ? '<div style="font-size:11px;color:var(--success);margin-top:2px;">Saved</div>' : ''}</div><div style="display:flex;align-items:center;gap:6px;">${saveBtn}${delBtn}<i class="fa-solid fa-eye" style="color:var(--primary); font-size:20px; margin-left:4px;"></i></div></div>`;
           });
       }
 
@@ -2073,11 +2112,11 @@
 
   window.joinBatch = (link) => {
       if (link && /^https?:\/\//.test(link)) window.open(link, '_blank', 'noopener,noreferrer');
-      else alertMsg('Notice', 'No live link added yet.');
+      else alertMsg('Error', 'Link not available.');
   };
   window.openNote = (url) => {
       if (url && /^https?:\/\//.test(url)) openInApp(url, 'Note');
-      else alertMsg('Notice', 'No PDF attached.');
+      else alertMsg('Error', 'File not available.');
   };
 
   window.openInApp = async (url, title) => {
@@ -2102,10 +2141,10 @@
               modal.classList.remove('show');
               openPDFViewer(url, title);
           } else {
-              content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p><p style="font-size:12px; opacity:0.7; margin-top:5px;">Preview not available</p></div>`;
+              content.innerHTML = `<div style="color:white; text-align:center; padding:20px;"><i class="fa-solid fa-file fa-4x"></i><p style="margin-top:15px;">${escapeHtml(title || 'File')}</p></div>`;
           }
-      } catch(e) {
-          content.innerHTML = `<div style="color:white; text-align:center; padding:20px;">Error: ${escapeHtml(e.message)}</div>`;
+      } catch(_e) {
+          content.innerHTML = `<div style="color:white; text-align:center; padding:20px;">Error opening file.</div>`;
       }
   };
   window.closeFilePreview = () => { const modal = document.getElementById('file-preview-modal'); modal.classList.remove('show'); document.getElementById('file-preview-content').innerHTML = ''; document.getElementById('file-preview-actions').innerHTML = ''; };
@@ -2119,7 +2158,7 @@
               pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
               resolve();
           };
-          s.onerror = () => reject(new Error('PDF library load fail'));
+          s.onerror = () => reject(new Error('err'));
           document.head.appendChild(s);
       });
   }
@@ -2143,9 +2182,9 @@
           await renderPDFPage(1);
           if (totalPages >= 2) await renderPDFPage(2);
           setupPDFObserver();
-      } catch (err) {
+      } catch (_err) {
           document.getElementById('pdf-loader').classList.remove('active');
-          document.getElementById('pdf-pages').innerHTML = `<p style="color:#f87171; padding:20px;">PDF render error: ${escapeHtml(err.message || '')}</p>`;
+          document.getElementById('pdf-pages').innerHTML = `<p style="color:#f87171; padding:20px;">Cannot open PDF.</p>`;
       }
   }
 
@@ -2159,9 +2198,7 @@
       if (pdfObserver) { pdfObserver.disconnect(); pdfObserver = null; }
       try {
           await loadPdfJs();
-          const res = await fetch(url);
-          if (!res.ok) throw new Error('Fetch fail: ' + res.status);
-          const blob = await res.blob();
+          const blob = await fetchBlobWithXhrOrFetch(url);
           if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
           currentBlobUrl = URL.createObjectURL(blob);
           const pdf = await pdfjsLib.getDocument(currentBlobUrl).promise;
@@ -2170,7 +2207,7 @@
           await renderPDFPage(1);
           if (totalPages >= 2) await renderPDFPage(2);
           setupPDFObserver();
-      } catch (err) {
+      } catch (_err) {
           document.getElementById('pdf-loader').classList.remove('active');
           const googleViewerUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
           document.getElementById('pdf-pages').innerHTML = `<iframe src="${googleViewerUrl}" style="width:100%; height:100%; border:none; background:#fff;"></iframe>`;
@@ -2236,7 +2273,7 @@
               showNotification(n.title || 'New Notification', n.msg || '');
               localStorage.setItem('lastSeenNotif', String(n.ts));
           }
-      });
+      }, () => {});
       if (uData && uData.uid) {
           onValue(ref(db, `user_notifications/${uData.uid}`), snap => {
               snap.forEach(c => {
@@ -2247,7 +2284,7 @@
                       localStorage.setItem(seenKey, '1');
                   }
               });
-          });
+          }, () => {});
       }
   }
   window.openNotifModal = () => {
@@ -2283,7 +2320,7 @@
               if (u.username === uData.username) return;
               if (u.username.toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q)) found.push(u);
           });
-          if (found.length === 0) sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">Koi user nahi mila.</p>';
+          if (found.length === 0) sDiv.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No user found.</p>';
           else {
               found.slice(0, 10).forEach(u => {
                   sDiv.innerHTML += `<div class="suggestion-row"><div class="avatar-circle" style="width:40px; height:40px; font-size:16px; margin-right:12px;">${escapeHtml((u.name||'U')[0].toUpperCase())}</div><div class="s-info"><b>${escapeHtml(u.name)}</b><small>@${escapeHtml(u.username)} · ${escapeHtml(u.class || '-')}</small></div><button class="suggestion-btn" onclick="startChatWith('${escapeHtml(u.username)}')">Chat</button></div>`;
@@ -2310,7 +2347,7 @@
   }
 
   function initCommunity() {
-      if (!uData || !uData.username) return;
+      if (!uData || !uData.username || uData.username === 'offline') return;
       if (peersListUnsub) { try { peersListUnsub(); } catch(_){} peersListUnsub = null; }
       peersListUnsub = onValue(ref(db, `peers/${uData.username}`), snap => {
           currentPeersList = [];
@@ -2322,7 +2359,7 @@
               }
           });
           renderPeersUI();
-      });
+      }, () => {});
   }
 
   window.startChatWith = async (peerUsername) => {
@@ -2384,7 +2421,7 @@
                   }
               });
           }
-      });
+      }, () => {});
   };
 
   window.closeChatSilent = () => {
@@ -2561,7 +2598,7 @@
       const fileEl = document.getElementById('chat-file');
       const file = fileEl.files[0];
       if (!file || !activeRoom) return;
-      if (file.size > MAX_FILE_BYTES) { alertMsg("File Too Large", `Send less than ${MAX_FILE_MB} MB file.`); fileEl.value = ''; return; }
+      if (file.size > MAX_FILE_BYTES) { alertMsg("Error", `Max size ${MAX_FILE_MB} MB.`); fileEl.value = ''; return; }
       const roomId = activeRoom;
       const peerToNotify = activePeer;
       const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
@@ -2647,11 +2684,11 @@
                   }
               }
           });
-      });
+      }, () => {});
   }
 
   function listenAllChats() {
-      if (!uData || !uData.username) return;
+      if (!uData || !uData.username || uData.username === 'offline') return;
       initCommunity();
   }
 
@@ -2666,7 +2703,7 @@
       pushNav(); closeSidebar();
   };
   window.updateProfile = async () => {
-      if (!uData || !uData.uid) return alertMsg("Error", "User session not found.");
+      if (!uData || !uData.uid) return alertMsg("Error", "Login required.");
       const selectedClass = document.getElementById('ed-class').value || '9th';
       uData.name = document.getElementById('ed-name').value.trim() || uData.name;
       uData.class = selectedClass;
@@ -2684,19 +2721,19 @@
           populateProfileUI();
           renderClassSwitcher();
           refreshForClass();
-          alertMsg("Success", `Class set to ${selectedClass}!`);
+          alertMsg("Success", "Saved.");
       } catch(e) { errHndl(e); }
   };
 
   window.openSettingsModal = () => { document.getElementById('settings-modal').style.display = 'flex'; pushNav(); closeSidebar(); };
-  window.changeTheme = (colorHex) => { document.documentElement.style.setProperty('--primary', colorHex); localStorage.setItem('appThemeColor', colorHex); alertMsg("Theme Updated", "Color changed!"); };
+  window.changeTheme = (colorHex) => { document.documentElement.style.setProperty('--primary', colorHex); localStorage.setItem('appThemeColor', colorHex); alertMsg("Updated", "Theme updated."); };
   window.updateUserPassword = async () => {
       const newPwd = document.getElementById('new-password').value;
-      if (newPwd.length < 6) return alertMsg("Error", "Password must be 6+ chars.");
-      try { await updatePassword(auth.currentUser, newPwd); alertMsg("Success", "Password updated!"); document.getElementById('new-password').value = ''; }
-      catch(e) { if(e.code === 'auth/requires-recent-login') alertMsg("Error", "Logout & login again."); else errHndl(e); }
+      if (newPwd.length < 6) return alertMsg("Error", "Min 6 chars.");
+      try { await updatePassword(auth.currentUser, newPwd); alertMsg("Success", "Password updated."); document.getElementById('new-password').value = ''; }
+      catch(_e) { alertMsg("Error", "Could not update."); }
   };
-  window.clearAppCache = () => { localStorage.clear(); alertMsg("Cache Cleared", "Restarting..."); setTimeout(() => location.reload(), 1500); };
+  window.clearAppCache = () => { localStorage.clear(); alertMsg("Cleared", "Reloading..."); setTimeout(() => location.reload(), 1200); };
 
   window.navTo = (tab, el) => {
       document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
